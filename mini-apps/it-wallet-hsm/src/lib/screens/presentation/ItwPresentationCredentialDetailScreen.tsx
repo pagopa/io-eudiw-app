@@ -121,10 +121,8 @@ const ItwPresentationCredentialDetail = ({
   const navigation =
     useNavigation<StackNavigationProp<MainNavigatorParamsList>>();
   const isDebugEnabled = useAppSelector(selectIsDebugModeEnabled);
-  // A PID bound to a locked Remote WSCD key is greyed out until the identity is confirmed again
-  const isPidLocked =
-    useAppSelector(selectIsRemoteKeyLocked) &&
-    credential.credentialType === wellKnownCredential.PID;
+  // While the Remote WSCD key is locked every credential is greyed out until the identity is confirmed again
+  const isLocked = useAppSelector(selectIsRemoteKeyLocked);
   const status = getCredentialStatus(credential);
   const displayStatus = useItwDisplayCredentialStatus(status);
   const capabilities = getCredentialCapabilities(credential.credentialType);
@@ -166,7 +164,7 @@ const ItwPresentationCredentialDetail = ({
         credential={credential}
       />
       <View style={{ paddingVertical: 16 }}>
-        {hasSkeumorphicCard && (
+        {hasSkeumorphicCard && !isLocked && (
           <View style={{ alignSelf: 'center', paddingVertical: 8 }}>
             <IOButton
               icon="creditCard"
@@ -180,7 +178,7 @@ const ItwPresentationCredentialDetail = ({
       </View>
       <ContentWrapper>
         <VStack space={24}>
-          {isPidLocked ? (
+          {isLocked ? (
             <Alert
               action={t('presentation.remoteKeyLocked.detailAlert.action')}
               content={t('presentation.remoteKeyLocked.detailAlert.content')}
@@ -206,7 +204,7 @@ const ItwPresentationCredentialDetail = ({
             credential={credential}
             parsedClaims={parsedClaims}
           />
-          {!isPidLocked && (
+          {!isLocked && (
             <ItwPresentationDetailsFooter
               capabilities={capabilities}
               credential={credential}

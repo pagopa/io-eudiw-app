@@ -67,7 +67,7 @@ const ItwPresentationDetailsHeader = ({
   // Credential's header card is always in light mode
   const { color } = useCredentialCardConfig(credential.credentialType, 'light');
   const pidStatus = useAppSelector(itwCredentialsPidStatusSelector);
-  // The PID cannot be used while its Remote WSCD key is locked
+  // No credential can be used while the Remote WSCD key is locked
   const isRemoteKeyLocked = useAppSelector(selectIsRemoteKeyLocked);
   const { status: credentialRawStatus } = useAppSelector(state =>
     itwCredentialStatusSelector(state, credential.credentialType)
@@ -129,6 +129,7 @@ const ItwPresentationDetailsHeader = ({
       <ItwCredentialDetailCard
         credentialStatus={displayStatus}
         credentialType={credential.credentialType}
+        isDisabled={isRemoteKeyLocked}
       >
         <ItwAvatar height={48} width={48} />
         <H2
@@ -145,7 +146,7 @@ const ItwPresentationDetailsHeader = ({
             {authSourceName}
           </Body>
         )}
-        {capabilities.showStatusTag && statusTagProps && (
+        {capabilities.showStatusTag && statusTagProps && !isRemoteKeyLocked && (
           <View style={{ marginTop: 16 }}>
             <Tag forceLightMode {...statusTagProps} />
           </View>

@@ -1,6 +1,7 @@
 import { useDebugInfo } from '@io-eudiw-app/debug-info';
 import { Alert } from '@pagopa/io-app-design-system';
 import { useNavigation } from '@react-navigation/native';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -12,9 +13,20 @@ import { ItwWalletIdCard } from './ItwWalletIdCard';
 import { WalletCardsCategoryContainer } from './WalletCardsCategoryContainer';
 
 export const ItwWalletCardsContainer = () => {
-  const cards = useAppSelector(selectWalletCards);
+  const walletCards = useAppSelector(selectWalletCards);
   const isNewItwRenderable = useAppSelector(lifecycleIsValidSelector);
   const isRemoteKeyLocked = useAppSelector(selectIsRemoteKeyLocked);
+  // No credential can be used while the Remote WSCD key is locked, thus they are all shown as unavailable
+  const cards = useMemo(
+    () =>
+      isRemoteKeyLocked
+        ? walletCards.map(card => ({
+            ...card,
+            credentialStatus: 'unknown' as const
+          }))
+        : walletCards,
+    [isRemoteKeyLocked, walletCards]
+  );
   const navigation = useNavigation();
   const { t } = useTranslation('hsm');
 
