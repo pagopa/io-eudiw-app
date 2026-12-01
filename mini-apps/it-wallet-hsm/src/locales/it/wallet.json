@@ -238,7 +238,7 @@
     },
     "success": {
       "title": "Fatto!",
-      "subtitle": "Ora puoi continuare a usare i servizi sul sito dell'ente."
+      "subtitle": "Ora puoi continuare a usare i servizi richiesti."
     },
     "successWithRedirect": {
       "title": "Fatto!",
@@ -295,177 +295,63 @@
       "primaryAction": "Ho capito"
     },
     "authSource": "PagoPa S.p.A.",
-    "pidAuthSource": "Anagrafe nazionale della popolazione residente - ANPR"
+    "pidAuthSource": "Anagrafe nazionale della popolazione residente - ANPR",
+    "securityChecks": {
+      "title": "Stiamo facendo alcune verifiche di sicurezza",
+      "subtitle": "Attendi qualche secondo…"
+    },
+    "consent": {
+      "title": "Consenti la verifica di questi dati per continuare",
+      "subtitle": "Saranno condivisi con **Comune di Soleluna** solo per il tempo necessario all’accesso ai servizi richiesti.",
+      "pidTitle": "Il tuo ID"
+    },
+    "cancelDialog": {
+      "title": "Vuoi interrompere l’operazione?",
+      "body": "Potrai riprovare in un secondo momento.",
+      "confirm": "Sì, interrompi",
+      "cancel": "No, riprendi"
+    },
+    "hsmPassword": {
+      "title": "Inserisci la tua password di IT-Wallet",
+      "description": "È un passaggio necessario per autorizzare le tue operazioni con il Wallet.",
+      "inputLabel": "Password IT-Wallet",
+      "reveal": "Mostra password",
+      "hide": "Nascondi password",
+      "attempt": "Tentativo {{attempt}}/{{maxAttempts}}",
+      "remainingAttempts": {
+        "one": "Hai ancora 1 tentativo. Se lo esaurisci, dovrai riconfermare la tua identità e ottenere una nuova password.",
+        "many": "Hai ancora {{attempts}} tentativi. Se li esaurisci, dovrai riconfermare la tua identità e ottenere una nuova password."
+      },
+      "forgot": "Hai dimenticato la password?",
+      "primaryAction": "Continua",
+      "bottomSheet": {
+        "title": "Hai dimenticato la password?",
+        "body": "Hai ottenuto la password quando hai attivato IT-Wallet: è composta da almeno {{minLength}} caratteri, tra cui una lettera maiuscola, una lettera minuscola, un numero e un carattere speciale.\nSe hai dimenticato la password, devi ripetere il processo di conferma identità e ottenerne una nuova.",
+        "primaryAction": "Conferma identità"
+      }
+    },
+    "sending": {
+      "title": "Stiamo comunicando i tuoi dati per la verifica",
+      "subtitle": "Attendi qualche secondo…"
+    },
+    "remoteKeyLocked": {
+      "title": "Hai inserito una password errata troppe volte",
+      "subtitle": "Per continuare a usare il tuo portafoglio IT-Wallet devi confermare la tua identità e ottenere una nuova password.",
+      "primaryAction": "Conferma identità",
+      "secondaryAction": "Esci",
+      "alert": {
+        "content": "Conferma la tua identità per continuare a usare IT-Wallet.",
+        "action": "Conferma identità"
+      },
+      "detailAlert": {
+        "content": "Conferma la tua identità per utilizzare il wallet",
+        "action": "Conferma identità"
+      }
+    }
   },
   "bonusPari": {
     "barcode": {
       "copyButton": "Copia codice sconto"
-    }
-  },
-  "proximity": {
-    "home": {
-      "cta": "Usa per la verifica"
-    },
-    "engagement": {
-      "title": "Pronto per la verifica",
-      "instruction": "Chi verifica dal vivo userà un’app ufficiale.",
-      "qrCode": {
-        "error": "Abbiamo avuto un problema nel generare il QR Code."
-      },
-      "invalidBanner": {
-        "content": "Conferma la tua identità per continuare a usare il tuo portafoglio IT-Wallet.",
-        "action": "Conferma identità"
-      },
-      "banner": {
-        "title": "Come funziona la verifica?",
-        "content": "Ti consente di far verificare i documenti digitali che hai aggiunto al Portafoglio.",
-        "action": "Scopri di più"
-      },
-      "nfc": {
-        "or": "oppure",
-        "action": "Usa verifica contactless"
-      }
-    },
-    "nfcEngagement": {
-      "ready": {
-        "ios": "Pronto per la verifica",
-        "android": "Avvicina il telefono al lettore"
-      },
-      "sending": "Verifica in corso",
-      "success": "Verifica completata!"
-    },
-    "storeConsent": {
-      "title": "Vuoi salvare la tua scelta per non ripetere questo passaggio?",
-      "subtitle": "Salva il consenso per saltare questo passaggio alle prossime verifiche contactless per questo servizio",
-      "action": "Sì, salva il consenso",
-      "secondaryAction": "No, chiedimelo ogni volta"
-    },
-    "bluetooth": {
-      "permissions": {
-        "title": "Consenti a DWalletLab di accedere al Bluetooth",
-        "subtitle": "Per farlo, devi modificare le preferenze nelle impostazioni di sistema del tuo dispositivo.",
-        "listItems": {
-          "title": "Ecco come:",
-          "step1": {
-            "label": "Step 1",
-            "value": "Vai su \"Impostazioni\""
-          },
-          "step2": {
-            "label": "Step 2",
-            "value": "Seleziona \"App\""
-          },
-          "step3": {
-            "label": "Step 3",
-            "value": "Seleziona \"DWalletLab\""
-          },
-          "step4": {
-            "label": "Step 4",
-            "value": "Consenti l’accesso a Bluetooth"
-          }
-        },
-        "actions": {
-          "primary": "Apri impostazioni",
-          "secondary": "Continua"
-        },
-        "alert": {
-          "title": "È richiesto l’accesso al Bluetooth per continuare",
-          "message": "Vai a Impostazioni e modifica le preferenze, poi riprova.",
-          "text": "Ho capito"
-        }
-      },
-      "activation": {
-        "title": "Attiva il Bluetooth per continuare",
-        "subtitle": "Per farlo, devi modificare le preferenze nelle impostazioni di sistema del tuo dispositivo.",
-        "listItems": {
-          "title": "Ecco come:",
-          "step1": {
-            "label": "Step 1",
-            "value": "Vai su \"Impostazioni\""
-          },
-          "step2": {
-            "label": "Step 2",
-            "value": "Seleziona \"Bluetooth\""
-          },
-          "step3": {
-            "label": "Step 3",
-            "value": "Consenti l’utilizzo del Bluetooth"
-          }
-        },
-        "actions": {
-          "primary": "Apri impostazioni",
-          "secondary": "Continua"
-        },
-        "alert": {
-          "title": "È richiesto l’utilizzo del Bluetooth per continuare",
-          "message": "Vai a Impostazioni e modifica le preferenze, poi riprova.",
-          "text": "Ho capito"
-        }
-      }
-    },
-    "nfc": {
-      "activation": {
-        "title": "Attiva l’NFC per continuare",
-        "subtitle": "Per permettere la verifica di prossimità dei tuoi documenti digitali, attiva l’NFC dalle Impostazioni del tuo dispositivo.",
-        "listItems": {
-          "title": "Ecco come:",
-          "step1": {
-            "label": "Step 1",
-            "value": "Vai su \"Impostazioni\""
-          },
-          "step2": {
-            "label": "Step 2",
-            "value": "Cerca la funzionalità \"NFC\""
-          },
-          "step3": {
-            "label": "Step 3",
-            "value": "Attiva la funzionalità"
-          }
-        },
-        "actions": {
-          "primary": "Apri impostazioni",
-          "secondary": "Continua"
-        },
-        "alert": {
-          "title": "È richiesto l’utilizzo dell’NFC per continuare",
-          "message": "Attiva l’NFC per permettere la verifica dei tuoi documenti digitali",
-          "action": "Attiva NFC",
-          "close": "Chiudi"
-        }
-      }
-    },
-    "connectionLoading": {
-      "title": "In attesa di connessione per la verifica...",
-      "subtitle": "Attendi qualche secondo..."
-    },
-    "sendLoading": {
-      "title": "Stiamo comunicando i tuoi dati per la verifica",
-      "subtitle": "Attendi qualche secondo..."
-    },
-    "selectiveDisclosure": {
-      "title": "Consenti la verifica di questi dati per procedere",
-      "subtitle": "Saranno condivisi con **{{relyingParty}}** solo per il tempo necessario all’accesso ai servizi richiesti.",
-      "unknownVerifier": "Sconosciuto",
-      "alert": {
-        "message": "Non potrai completare la verifica del documento."
-      }
-    },
-    "connected": {
-      "body": "Verification in progress. Please wait a few seconds..."
-    },
-    "isAuthenticated": {
-      "true": "The verifier is authenticated",
-      "false": "The verifier is not authenticated"
-    },
-    "success": {
-      "title": "Fatto!",
-      "subtitle": "La verifica è stata completata con successo.",
-      "button": "Ok"
-    },
-    "failure": {
-      "title": "An error has occurred",
-      "subtitle": "Your data has been sent, but there has been an error. Check the verifier app for more information.",
-      "subtitleFatal": "We were unable to complete the verification of your document.",
-      "understand": "I understand"
     }
   },
   "verifiableCredentials": {
@@ -621,18 +507,17 @@
         "title": "Resetta il portafoglio",
         "description": "Rimuove tutti i documenti dal portafoglio"
       },
+      "lockRemoteKey": {
+        "title": "Simula il blocco dell'HSM",
+        "description": "Blocca localmente il wallet come nel caso di troppi tentativi errati"
+      },
+      "unlockRemoteKey": {
+        "title": "Rimuovi il blocco dell'HSM",
+        "description": "Rimuove il blocco locale dell'HSM"
+      },
       "app": {
         "title": "Resetta l'app",
         "description": "Rimuove tutte le impostazioni e i dati dell'app"
-      }
-    },
-    "proximity": {
-      "title": "Consensi Proximity NFC",
-      "description": "Gestisci i consensi per le presentazioni in prossimità tramite NFC",
-      "screen": {
-        "title": "Consensi approvati",
-        "empty": "Nessun consenso registrato",
-        "delete": "Cancella consenso per {{ rpId }}"
       }
     },
     "changeRemotePin": {

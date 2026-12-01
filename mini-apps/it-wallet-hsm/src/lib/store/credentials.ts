@@ -13,7 +13,6 @@ import { ItwJwtCredentialStatus, WalletCard } from '../types';
 import { wellKnownCredential } from '../utils/credentials';
 import { getCredentialStatus } from '../utils/itwCredentialStatusUtils';
 import {
-  CredentialFormat,
   StoredCredential,
   StoredCredentialMetadata
 } from '../utils/itwTypesUtils';
@@ -28,7 +27,6 @@ import { resetLifecycle } from './lifecycle';
 type CredentialsSlice = {
   banners: {
     pidInfoBannerActive: boolean;
-    proximityInfoBannerActive: boolean;
   };
   credentials: StoredCredentialMetadata[];
   valuesHidden: boolean;
@@ -37,8 +35,7 @@ type CredentialsSlice = {
 // Initial state for the credential slice
 const initialState: CredentialsSlice = {
   banners: {
-    pidInfoBannerActive: true,
-    proximityInfoBannerActive: true
+    pidInfoBannerActive: true
   },
   credentials: [],
   valuesHidden: false
@@ -91,10 +88,6 @@ const credentialsSlice = createSlice({
     // PID Info Banner
     disablePidInfoBanner: state => {
       state.banners.pidInfoBannerActive = false;
-    },
-    // Proximity Info Banner
-    disableProximityInfoBanner: state => {
-      state.banners.proximityInfoBannerActive = false;
     },
     itwSetClaimValuesHidden: (state, action: PayloadAction<boolean>) => {
       state.valuesHidden = action.payload;
@@ -152,7 +145,6 @@ export const {
   addCredentialWithIdentification,
   addPidWithIdentification,
   disablePidInfoBanner,
-  disableProximityInfoBanner,
   itwSetClaimValuesHidden,
   removeCredential,
   setCredentialRemoteKey
@@ -210,79 +202,6 @@ export const selectWalletCards: (
     }))
 );
 
-/**
- * Selector to determine whether there are any presentable credentials.
- * Returns `true` if there is at least one MDOC credential in the wallet,
- * which are the ones presentable over proximity.
- *
- * @param state - The global state.
- * @returns `true` if there is at least one presentable credential, `false` otherwise.
- */
-export const hasPresentableCredentialsSelector = createSelector(
-  selectCredentials,
-  credentials =>
-    credentials.some(credential => credential.format === CredentialFormat.MDOC)
-);
-
-/**
- * Checks if a given credential is expired based on its status.
- */
-const isExpiredPresentableCredential = (
-  credential: StoredCredentialMetadata
-) => {
-  const status = getCredentialStatus(credential);
-  return status === 'expired' || status === 'jwtExpired';
-};
-
-/**
- * Selector to determine whether there are any presentable credentials.
- * Returns `true` if there is at least one MDOC credential in the wallet,
- * which are the ones presentable over proximity.
- *
- * @param state - The global state.
- * @returns `true` if there is at least one presentable credential, `false` otherwise.
- */
-export const presentableCredentialsSelector = createSelector(
-  selectCredentials,
-  credentials =>
-    credentials.filter(
-      credential => credential.format === CredentialFormat.MDOC
-    )
-);
-
-/**
- * Checks if all presentable credentials are expired.
- * @param presentableCredentialsByDocType - The presentable credentials by document type.
- * @returns `true` if all presentable credentials are expired, `false` otherwise.
- */
-export const areAllPresentableCredentialsExpired = (
-  presentableCredentials: StoredCredentialMetadata[]
-) =>
-  presentableCredentials.length > 0 &&
-  presentableCredentials.every(isExpiredPresentableCredential);
-
-/**
- * Selector to determine whether the Proximity QR Code screen should surface the
- * expired credentials banner.
- * Even when the PID and all presentable credentials are expired, the wallet
- * must still allow QR/NFC presentation so the relying party can decide whether
- * to accept the verification.
- *
- * @param state - The global state.
- * @returns `true` if the expired credentials banner should be shown.
- */
-export const shouldShowExpiredProximityCredentialsBannerSelector =
-  createSelector(
-    itwCredentialsPidStatusSelector,
-    presentableCredentialsSelector,
-    (
-      pidStatus: ItwJwtCredentialStatus | undefined,
-      presentableCredentialsByDocType
-    ) =>
-      pidStatus === 'jwtExpired' &&
-      areAllPresentableCredentialsExpired(presentableCredentialsByDocType)
-  );
-
 export const itwIsClaimValueHiddenSelector = (state: WalletCombinedRootState) =>
   state.hsm.credentials.valuesHidden;
 
@@ -293,12 +212,3 @@ export const itwIsClaimValueHiddenSelector = (state: WalletCombinedRootState) =>
  */
 export const selectPidInfoBannerActive = (state: WalletCombinedRootState) =>
   state.hsm.credentials.banners.pidInfoBannerActive;
-
-/**
- * Selects whether the Proximity info banner is active (i.e. not yet dismissed by the user).
- * @param state - The global state.
- * @returns a boolean indicating whether the Proximity info banner is active
- */
-export const selectProximityInfoBannerActive = (
-  state: WalletCombinedRootState
-) => state.hsm.credentials.banners.proximityInfoBannerActive;

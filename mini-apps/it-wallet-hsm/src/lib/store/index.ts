@@ -17,8 +17,6 @@ import { instanceReducer } from './instance';
 import { lifecycleReducer } from './lifecycle';
 import { pidIssuanceStatusReducer } from './pidIssuance';
 import { presentationReducer } from './presentation';
-import { proximityReducer } from './proximity';
-import { proximityConsentsReducer } from './proximityConsents';
 
 /**
  * Combine all slices into a single base reducer.
@@ -31,9 +29,7 @@ export const walletRootReducer = combineReducers({
   instance: instanceReducer,
   lifecycle: lifecycleReducer,
   pidIssuanceStatus: pidIssuanceStatusReducer,
-  presentation: presentationReducer,
-  proximity: proximityReducer,
-  proximityConsents: proximityConsentsReducer
+  presentation: presentationReducer
 });
 
 export type AppThunk<ReturnType = void> = ThunkAction<
