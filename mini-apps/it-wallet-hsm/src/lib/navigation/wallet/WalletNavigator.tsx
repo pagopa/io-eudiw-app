@@ -57,12 +57,6 @@ import PresentationSuccess from '../../screens/presentation/PresentationSuccess'
 import PresentationWalletNotActive, {
   PresentationWalletNotActiveParams
 } from '../../screens/presentation/PresentationWalletNotActive';
-import ItwProximityStoreConsent from '../../screens/proximity/ItwProximityStoreConsent';
-import PresentationProximityFailure, {
-  PresentationProximityFailureProps
-} from '../../screens/proximity/PresentationProximityFailure';
-import PresentationProximityPreview from '../../screens/proximity/PresentationProximityPreview';
-import PresentationProximitySuccess from '../../screens/proximity/PresentationProximitySuccess';
 import WALLET_ROUTES from './routes';
 
 /**
@@ -111,12 +105,6 @@ export type WalletNavigatorParamsList = {
   [WALLET_ROUTES.PRESENTATION.SUCCESS]: undefined;
   [WALLET_ROUTES.PRESENTATION
     .WALLET_NOT_ACTIVE]: PresentationWalletNotActiveParams;
-
-  [WALLET_ROUTES.PROXIMITY.FAILURE]: PresentationProximityFailureProps;
-  // Proximity
-  [WALLET_ROUTES.PROXIMITY.PREVIEW]: undefined;
-  [WALLET_ROUTES.PROXIMITY.STORE_CONSENT]: undefined;
-  [WALLET_ROUTES.PROXIMITY.SUCCESS]: undefined;
 };
 
 const Stack = createStackNavigator<WalletNavigatorParamsList>();
@@ -267,27 +255,6 @@ const WalletNavigator = () => (
       <Stack.Screen
         component={CredentialAlreadyObtained}
         name={WALLET_ROUTES.CREDENTIAL_ISSUANCE.ALREADY_OBTAINED}
-        options={{ headerShown: false }}
-      />
-    </Stack.Group>
-    <Stack.Group>
-      <Stack.Screen
-        component={PresentationProximityPreview}
-        name={WALLET_ROUTES.PROXIMITY.PREVIEW}
-      />
-      <Stack.Screen
-        component={ItwProximityStoreConsent}
-        name={WALLET_ROUTES.PROXIMITY.STORE_CONSENT}
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        component={PresentationProximitySuccess}
-        name={WALLET_ROUTES.PROXIMITY.SUCCESS}
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        component={PresentationProximityFailure}
-        name={WALLET_ROUTES.PROXIMITY.FAILURE}
         options={{ headerShown: false }}
       />
     </Stack.Group>

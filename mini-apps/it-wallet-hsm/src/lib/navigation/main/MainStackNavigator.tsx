@@ -3,11 +3,6 @@ import { createStackNavigator } from '@react-navigation/stack';
 
 import { RemotePinPrompt } from '../../components/RemotePinPrompt';
 import QrCodeScanScreen from '../../screens/presentation/QrCodeScanScreen';
-import ItwBluetoothActivationScreen from '../../screens/proximity/ItwBluetoothActivationScreen';
-import ItwBluetoothPermissionsScreen from '../../screens/proximity/ItwBluetoothPermissionsScreen';
-import ItwNfcActivationScreen from '../../screens/proximity/ItwNfcActivationScreen';
-import ItwProximityNfcPresentment from '../../screens/proximity/ItwProximityNfcPresentment';
-import ItwProximityPresentmentScreen from '../../screens/proximity/ItwProximityPresentmentScreen';
 import Appearance from '../../screens/settings/Appearance';
 import Preference from '../../screens/settings/Preferences';
 import Settings from '../../screens/settings/Settings';
@@ -22,11 +17,6 @@ import MAIN_ROUTES from './routes';
  * Screen parameters for the main navigator.
  */
 export type MainNavigatorParamsList = {
-  [MAIN_ROUTES.BLE_PRESENTMENT]: undefined;
-  [MAIN_ROUTES.NFC_PRESENTMENT]: undefined;
-  [MAIN_ROUTES.PROXIMITY_BLUETOOTH_ACTIVATION]: undefined;
-  [MAIN_ROUTES.PROXIMITY_BLUETOOTH_PERMISSIONS]: undefined;
-  [MAIN_ROUTES.PROXIMITY_NFC_ACTIVATION]: undefined;
   [MAIN_ROUTES.SCAN_QR]: undefined;
   [MAIN_ROUTES.SETTINGS.MAIN]: undefined;
   [MAIN_ROUTES.SETTINGS.PREFERENCES.APPEARANCE]: undefined;
@@ -73,33 +63,6 @@ export const MainStackNavigator = () => (
         component={QrCodeScanScreen}
         name={MAIN_ROUTES.SCAN_QR}
         options={{ animation: 'slide_from_bottom' }}
-      />
-
-      <Stack.Screen
-        component={ItwProximityPresentmentScreen}
-        name={MAIN_ROUTES.BLE_PRESENTMENT}
-        options={{ animation: 'slide_from_bottom' }}
-      />
-
-      <Stack.Screen
-        component={ItwProximityNfcPresentment}
-        name={MAIN_ROUTES.NFC_PRESENTMENT}
-        options={{ animation: 'slide_from_bottom' }}
-      />
-
-      <Stack.Screen
-        component={ItwBluetoothPermissionsScreen}
-        name={MAIN_ROUTES.PROXIMITY_BLUETOOTH_PERMISSIONS}
-      />
-
-      <Stack.Screen
-        component={ItwBluetoothActivationScreen}
-        name={MAIN_ROUTES.PROXIMITY_BLUETOOTH_ACTIVATION}
-      />
-
-      <Stack.Screen
-        component={ItwNfcActivationScreen}
-        name={MAIN_ROUTES.PROXIMITY_NFC_ACTIVATION}
       />
 
       <Stack.Screen component={Settings} name={MAIN_ROUTES.SETTINGS.MAIN} />
