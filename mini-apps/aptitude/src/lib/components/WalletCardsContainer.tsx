@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 
 import { useAppSelector } from '../store';
+import { selectWalletCards } from '../store/credentials';
 import {
   lifecycleIsOperationalSelector,
   lifecycleIsValidSelector
@@ -17,12 +18,12 @@ import { WalletEmptyScreenContent } from './WalletEmptyScreenContent';
  * and the empty state
  */
 const WalletCardsContainer = () => {
-  const shouldRenderItwCardsContainer = useAppSelector(
-    lifecycleIsValidSelector
-  );
-  const shouldRenderItwActivationBanner = useAppSelector(
-    lifecycleIsOperationalSelector
-  );
+  const isWalletValid = useAppSelector(lifecycleIsValidSelector);
+  const isWalletOperational = useAppSelector(lifecycleIsOperationalSelector);
+  const hasCards = useAppSelector(selectWalletCards).length > 0;
+  const shouldRenderItwCardsContainer =
+    isWalletValid || (isWalletOperational && hasCards);
+  const shouldRenderItwActivationBanner = isWalletOperational && !hasCards;
 
   useDebugInfo({
     shouldRenderItwActivationBanner,
