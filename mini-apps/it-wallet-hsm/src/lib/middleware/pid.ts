@@ -13,18 +13,13 @@ import {
 import { IoWallet } from '@pagopa/io-react-native-wallet';
 import { isAnyOf, TaskAbortError } from '@reduxjs/toolkit';
 import * as WebBrowser from 'expo-web-browser';
-import { t } from 'i18next';
 
 import MAIN_ROUTES from '../navigation/main/routes';
 import { navigator } from '../navigation/utils';
 import WALLET_ROUTES from '../navigation/wallet/routes';
 import { selectWalletInstanceAttestationAsJwt } from '../store/attestation';
 import { setCredentialIssuancePreAuthRequest } from '../store/credentialIssuance';
-import {
-  addPidWithIdentification,
-  itwCredentialsPidSelector,
-  setCredentialRemoteKey
-} from '../store/credentials';
+import { addPidWithIdentification } from '../store/credentials';
 import {
   resetRemoteKeyLock,
   selectIsInstanceLocked,
@@ -35,7 +30,7 @@ import { Lifecycle, setLifecycle } from '../store/lifecycle';
 import {
   resetPidIssuance,
   setPidIssuanceError,
-  setPidIssuancePassword,
+  setPidIssuanceHsmPassword,
   setPidIssuanceRequest,
   setPidIssuanceStep,
   setPidIssuanceStored,
@@ -46,19 +41,13 @@ import { WALLET_SPEC_VERSION } from '../utils/constants';
 import { wellKnownCredential } from '../utils/credentials';
 import { createLocalSignerFor, DPOP_KEYTAG, WIA_KEYTAG } from '../utils/crypto';
 import { serializeErrorOrUnknown } from '../utils/errors';
-import { requestRemotePin } from '../utils/pinPrompt';
-import {
-  changeRemoteKeyPin,
-  createRemoteSignerFor,
-  enrollRemoteKey
-} from '../utils/remoteCrypto';
+import { createRemoteSignerFor, enrollRemoteKey } from '../utils/remoteCrypto';
 import {
   getKeyAttestationThunk,
   getWalletInstanceAttestationThunk
 } from './attestation';
 import { persistCredential } from './credential';
 import { createWalletInstance } from './instance';
-import { createAppAsyncThunk } from './thunk';
 import { AppListenerWithAction, AppStartListening } from './types';
 
 /**
@@ -189,14 +178,16 @@ const obtainPidListener: AppListenerWithAction<
     }
 
     // The PID key is enrolled on the Remote WSCD (HSM) and protected by the HSM password, which is never stored.
-    // The UI asks the user for it and hands it over with the setPidIssuancePassword action.
-    const passwordAction = listenerApi.take(isAnyOf(setPidIssuancePassword));
-    dispatch(setPidIssuanceStep('passwordRequired'));
+    // The UI asks the user for it and hands it over with the setPidIssuanceHsmPassword action.
+    const hsmPasswordAction = listenerApi.take(
+      isAnyOf(setPidIssuanceHsmPassword)
+    );
+    dispatch(setPidIssuanceStep('hsmPasswordRequired'));
     const [
       {
-        payload: { password: remotePin }
+        payload: { hsmPassword: remotePin }
       }
-    ] = await passwordAction;
+    ] = await hsmPasswordAction;
     dispatch(setPidIssuanceStep('issuing'));
 
     // Enroll the credential key on the Remote WSCD and attest it using its Key Enrollment Certificate
@@ -321,36 +312,6 @@ const addPidWithAuthListener: AppListenerWithAction<
     return;
   }
 };
-
-/**
- * Thunk to change the Remote WSCD PIN of the PID key.
- * The PINs are asked to the user and never stored. The new KeyBlob replaces the stored one.
- */
-// eslint-disable-next-line @typescript-eslint/no-invalid-void-type
-export const changeRemotePinThunk = createAppAsyncThunk<void, void>(
-  'hsm/pid/changeRemotePin',
-  async (_, { dispatch, getState }) => {
-    const pid = itwCredentialsPidSelector(getState());
-    if (!pid?.remoteKey) {
-      throw new Error('The PID is not bound to a Remote WSCD key');
-    }
-    const pin = await requestRemotePin(
-      t('remoteWscd.pin.currentTitle', { ns: 'hsm' })
-    );
-    const newPin = await requestRemotePin(
-      t('remoteWscd.pin.newTitle', { ns: 'hsm' })
-    );
-    const remoteKey = await changeRemoteKeyPin(
-      pid.remoteKey,
-      pin,
-      newPin,
-      selectSessionId(getState())
-    );
-    dispatch(
-      setCredentialRemoteKey({ credentialType: pid.credentialType, remoteKey })
-    );
-  }
-);
 
 export const addPidListeners = (startAppListening: AppStartListening) => {
   startAppListening({

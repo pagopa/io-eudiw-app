@@ -26,8 +26,8 @@ import {
   IdentificationMethodParams
 } from '../../screens/pidIssuance/IdentificationMethod';
 import PidIssuanceFailure from '../../screens/pidIssuance/PidIssuanceFailure';
-import PidIssuancePassword from '../../screens/pidIssuance/PidIssuancePassword';
-import PidIssuancePasswordIntro from '../../screens/pidIssuance/PidIssuancePasswordIntro';
+import PidIssuanceHsmPassword from '../../screens/pidIssuance/PidIssuanceHsmPassword';
+import PidIssuanceHsmPasswordIntro from '../../screens/pidIssuance/PidIssuanceHsmPasswordIntro';
 import PidIssuancePreview from '../../screens/pidIssuance/PidIssuancePreview';
 import PidIssuancRequest from '../../screens/pidIssuance/PidIssuanceRequest';
 import PidIssuanceResult from '../../screens/pidIssuance/PidIssuanceResult';
@@ -80,11 +80,11 @@ export type WalletNavigatorParamsList = {
   // Deep link / QR centralized entry point
   [WALLET_ROUTES.DEEP_LINK.HANDLER]: DeepLinkHandlerParams;
   [WALLET_ROUTES.PID_ISSUANCE.FAILURE]: undefined;
+  [WALLET_ROUTES.PID_ISSUANCE.HSM_PASSWORD]: undefined;
+  [WALLET_ROUTES.PID_ISSUANCE.HSM_PASSWORD_INTRO]: undefined;
   [WALLET_ROUTES.PID_ISSUANCE.ID_METHOD]: IdentificationMethodParams;
   // Pid issuance
   [WALLET_ROUTES.PID_ISSUANCE.INSTANCE_CREATION]: undefined;
-  [WALLET_ROUTES.PID_ISSUANCE.PASSWORD]: undefined;
-  [WALLET_ROUTES.PID_ISSUANCE.PASSWORD_INTRO]: undefined;
   [WALLET_ROUTES.PID_ISSUANCE.PREVIEW]: undefined;
   [WALLET_ROUTES.PID_ISSUANCE.REQUEST]: undefined;
   [WALLET_ROUTES.PID_ISSUANCE.RESULT]: undefined;
@@ -153,12 +153,12 @@ const WalletNavigator = () => (
         name={WALLET_ROUTES.PID_ISSUANCE.REQUEST}
       />
       <Stack.Screen
-        component={PidIssuancePasswordIntro}
-        name={WALLET_ROUTES.PID_ISSUANCE.PASSWORD_INTRO}
+        component={PidIssuanceHsmPasswordIntro}
+        name={WALLET_ROUTES.PID_ISSUANCE.HSM_PASSWORD_INTRO}
       />
       <Stack.Screen
-        component={PidIssuancePassword}
-        name={WALLET_ROUTES.PID_ISSUANCE.PASSWORD}
+        component={PidIssuanceHsmPassword}
+        name={WALLET_ROUTES.PID_ISSUANCE.HSM_PASSWORD}
       />
       <Stack.Screen
         component={PidIssuancePreview}

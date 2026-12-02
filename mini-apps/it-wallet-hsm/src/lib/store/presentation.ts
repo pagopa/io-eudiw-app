@@ -154,7 +154,7 @@ const presentationSlice = createSlice({
     // The password is the Remote WSCD PIN, thus it is only carried by the action and never stored in the state.
     setPresentationHsmPassword: (
       _state,
-      _action: PayloadAction<{ password: string }>
+      _action: PayloadAction<{ hsmPassword: string }>
     ) => undefined
   }
 });

@@ -16,7 +16,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import PasswordImage from '../../../assets/img/pidIssuance/password.svg';
+import HsmPasswordImage from '../../../assets/img/pidIssuance/hsmPassword.svg';
 import { useItwDismissalDialog } from '../../hooks/useItwDismissalDialog';
 import { useNavigateToWalletWithReset } from '../../hooks/useNavigateToWalletWithReset';
 
@@ -24,7 +24,7 @@ import { useNavigateToWalletWithReset } from '../../hooks/useNavigateToWalletWit
  * Screen which introduces the HSM password, shown by the PID issuance flow before enrolling the PID key.
  * Leaving it aborts the PID issuance.
  */
-const PidIssuancePasswordIntro = () => {
+const PidIssuanceHsmPasswordIntro = () => {
   const { t } = useTranslation(['hsm', 'common']);
   const navigation = useNavigation();
   const { navigateToWallet } = useNavigateToWalletWithReset();
@@ -54,7 +54,9 @@ const PidIssuancePasswordIntro = () => {
     closeAccessibilityLabel: t('common:buttons.close'),
     component: (
       <>
-        <IOMarkdown content={t('pidIssuance.passwordIntro.bottomSheet.body')} />
+        <IOMarkdown
+          content={t('pidIssuance.hsmPasswordIntro.bottomSheet.body')}
+        />
         <VSpacer size={32} />
       </>
     ),
@@ -62,14 +64,14 @@ const PidIssuancePasswordIntro = () => {
       <FooterActions
         actions={{
           primary: {
-            label: t('pidIssuance.passwordIntro.bottomSheet.primaryAction'),
+            label: t('pidIssuance.hsmPasswordIntro.bottomSheet.primaryAction'),
             onPress: () => whyBottomSheet.dismiss()
           },
           type: 'SingleButton'
         }}
       />
     ),
-    title: t('pidIssuance.passwordIntro.bottomSheet.title')
+    title: t('pidIssuance.hsmPasswordIntro.bottomSheet.title')
   });
 
   return (
@@ -79,28 +81,28 @@ const PidIssuancePasswordIntro = () => {
           label: t('common:buttons.continue'),
           onPress: () =>
             navigation.navigate('MAIN_WALLET_NAV', {
-              screen: 'PID_ISSUANCE_PASSWORD'
+              screen: 'PID_ISSUANCE_HSM_PASSWORD'
             })
         },
         type: 'SingleButton'
       }}
-      description={t('pidIssuance.passwordIntro.description')}
+      description={t('pidIssuance.hsmPasswordIntro.description')}
       title={{
-        label: t('pidIssuance.passwordIntro.title'),
-        section: t('pidIssuance.passwordIntro.section')
+        label: t('pidIssuance.hsmPasswordIntro.title'),
+        section: t('pidIssuance.hsmPasswordIntro.section')
       }}
     >
       <ContentWrapper>
         <View style={styles.whyCta}>
           <IOButton
-            label={t('pidIssuance.passwordIntro.whyCta')}
+            label={t('pidIssuance.hsmPasswordIntro.whyCta')}
             onPress={whyBottomSheet.present}
             variant="link"
           />
         </View>
         <VSpacer size={32} />
         <View style={styles.illustration}>
-          <PasswordImage height={224} width={176} />
+          <HsmPasswordImage height={224} width={176} />
         </View>
       </ContentWrapper>
       {whyBottomSheet.bottomSheet}
@@ -108,7 +110,7 @@ const PidIssuancePasswordIntro = () => {
   );
 };
 
-export default PidIssuancePasswordIntro;
+export default PidIssuanceHsmPasswordIntro;
 
 const styles = StyleSheet.create({
   illustration: {

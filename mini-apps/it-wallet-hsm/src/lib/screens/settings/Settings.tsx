@@ -24,7 +24,6 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, ListRenderItemInfo } from 'react-native';
 
 import AppVersion from '../../components/AppVersion';
-import { changeRemotePinThunk } from '../../middleware/pid';
 import MAIN_ROUTES from '../../navigation/main/routes';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { itwCredentialsPidSelector } from '../../store/credentials';
@@ -69,6 +68,11 @@ const Settings = () => {
 
   const profileNavListItems: readonly ProfileNavListItem[] = [
     {
+      description: t('hsm:settings.itWallet.description'),
+      onPress: () => navigation.navigate(MAIN_ROUTES.SETTINGS.IT_WALLET),
+      value: t('hsm:settings.itWallet.title')
+    },
+    {
       description: t('hsm:settings.preferences.description'),
       onPress: () => navigation.navigate(MAIN_ROUTES.SETTINGS.PREFERENCES.MAIN),
       // Preferences
@@ -78,19 +82,8 @@ const Settings = () => {
       description: t('hsm:settings.changeApp.description'),
       onPress: () => dispatch(preferencesResetMiniAppSelection()),
       value: t('hsm:settings.changeApp.title')
-    },
-    {
-      description: t('hsm:settings.changeRemotePin.description'),
-      isHidden: !pid?.remoteKey,
-      onPress: () => {
-        dispatch(changeRemotePinThunk())
-          .unwrap()
-          .then(() => toast.success(t('common:generics.success')))
-          .catch(() => toast.error(t('hsm:settings.changeRemotePin.error')));
-      },
-      value: t('hsm:settings.changeRemotePin.title')
     }
-  ].filter(({ isHidden }) => !isHidden);
+  ];
 
   // Options only available in debug mode, shown below the debug mode switch
   const debugNavListItems: readonly ProfileNavListItem[] = [

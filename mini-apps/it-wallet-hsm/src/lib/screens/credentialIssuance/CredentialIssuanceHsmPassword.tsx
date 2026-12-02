@@ -39,9 +39,9 @@ const CredentialIssuanceHsmPassword = () => {
     <HsmPasswordScreenContent
       isAuthorizing={loading && step !== 'hsmPasswordRequired'}
       onBack={dismissalDialog.show}
-      onForgotPassword={() => dispatch(resetCredentialIssuance())}
-      onSubmit={password =>
-        dispatch(setCredentialIssuanceHsmPassword({ password }))
+      onForgotHsmPassword={() => dispatch(resetCredentialIssuance())}
+      onSubmit={hsmPassword =>
+        dispatch(setCredentialIssuanceHsmPassword({ hsmPassword }))
       }
     />
   );

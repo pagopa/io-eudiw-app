@@ -143,13 +143,13 @@ const authorizePidPresentation = async <T>(
   }
   const sessionId = selectSessionId(getState());
   for (;;) {
-    const passwordAction = take(isAnyOf(setCredentialIssuanceHsmPassword));
+    const hsmPasswordAction = take(isAnyOf(setCredentialIssuanceHsmPassword));
     dispatch(setCredentialIssuancePostAuthStep('hsmPasswordRequired'));
-    const [{ payload }] = await passwordAction;
+    const [{ payload }] = await hsmPasswordAction;
     dispatch(setCredentialIssuancePostAuthStep('authorizing'));
     const signer = createRemoteSignerFor(
       pid.remoteKey,
-      async () => payload.password,
+      async () => payload.hsmPassword,
       sessionId
     );
     try {

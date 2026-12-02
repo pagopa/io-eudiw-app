@@ -1,15 +1,12 @@
 import {
-  IOMarkdown,
   IOScrollViewWithLargeHeader,
   useDisableGestureNavigation,
   useHardwareBackButton,
-  useHeaderSecondLevel,
-  useIOBottomSheetModal
+  useHeaderSecondLevel
 } from '@io-eudiw-app/commons';
 import {
   Alert,
   ContentWrapper,
-  FooterActions,
   IOButton,
   VSpacer,
   VStack
@@ -18,14 +15,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { useStartIdentityRecovery } from '../hooks/useStartIdentityRecovery';
+import { useForgotHsmPasswordBottomSheet } from '../hooks/useForgotHsmPasswordBottomSheet';
 import { useAppSelector } from '../store';
 import {
   HSM_PASSWORD_MAX_ATTEMPTS,
   selectHsmPasswordRemainingAttempts
 } from '../store/instance';
-import { PASSWORD_MIN_LENGTH } from '../utils/password';
-import { PasswordField } from './PasswordField';
+import { HsmPasswordField } from './HsmPasswordField';
 
 type HsmPasswordScreenContentProps = {
   /**
@@ -39,8 +35,8 @@ type HsmPasswordScreenContentProps = {
   /**
    * Called before starting the identity recovery when the user forgot the password, to cancel the operation
    */
-  onForgotPassword: () => void;
-  onSubmit: (password: string) => void;
+  onForgotHsmPassword: () => void;
+  onSubmit: (hsmPassword: string) => void;
 };
 
 /**
@@ -50,21 +46,20 @@ type HsmPasswordScreenContentProps = {
 export const HsmPasswordScreenContent = ({
   isAuthorizing,
   onBack,
-  onForgotPassword,
+  onForgotHsmPassword,
   onSubmit
 }: HsmPasswordScreenContentProps) => {
   const { t } = useTranslation(['hsm', 'common']);
-  const { startIdentityRecovery } = useStartIdentityRecovery();
   const remainingAttempts = useAppSelector(selectHsmPasswordRemainingAttempts);
-  const [password, setPassword] = useState('');
+  const [hsmPassword, setHsmPassword] = useState('');
 
-  const [attemptsOfPassword, setAttemptsOfPassword] =
+  const [attemptsOfHsmPassword, setAttemptsOfHsmPassword] =
     useState(remainingAttempts);
 
   // A wrong password is cleared to let the user enter it again
-  if (attemptsOfPassword !== remainingAttempts) {
-    setAttemptsOfPassword(remainingAttempts);
-    setPassword('');
+  if (attemptsOfHsmPassword !== remainingAttempts) {
+    setAttemptsOfHsmPassword(remainingAttempts);
+    setHsmPassword('');
   }
 
   useDisableGestureNavigation();
@@ -74,48 +69,17 @@ export const HsmPasswordScreenContent = ({
   });
   useHeaderSecondLevel({ goBack: onBack, title: '' });
 
-  const forgotPasswordBottomSheet = useIOBottomSheetModal({
-    closeAccessibilityLabel: t('common:buttons.close'),
-    component: (
-      <>
-        <IOMarkdown
-          content={t('presentation.hsmPassword.bottomSheet.body', {
-            minLength: PASSWORD_MIN_LENGTH
-          })}
-        />
-        <VSpacer size={32} />
-      </>
-    ),
-    footer: (
-      <FooterActions
-        actions={{
-          primary: {
-            label: t('presentation.hsmPassword.bottomSheet.primaryAction'),
-            onPress: () => {
-              forgotPasswordBottomSheet.dismiss();
-              onForgotPassword();
-              startIdentityRecovery();
-            }
-          },
-          secondary: {
-            label: t('common:buttons.close'),
-            onPress: () => forgotPasswordBottomSheet.dismiss()
-          },
-          type: 'TwoButtons'
-        }}
-      />
-    ),
-    title: t('presentation.hsmPassword.bottomSheet.title')
-  });
+  const forgotHsmPasswordBottomSheet =
+    useForgotHsmPasswordBottomSheet(onForgotHsmPassword);
 
   return (
     <IOScrollViewWithLargeHeader
       actions={{
         primary: {
-          disabled: password.length === 0,
+          disabled: hsmPassword.length === 0,
           label: t('presentation.hsmPassword.primaryAction'),
           loading: isAuthorizing,
-          onPress: () => onSubmit(password)
+          onPress: () => onSubmit(hsmPassword)
         },
         type: 'SingleButton'
       }}
@@ -125,21 +89,21 @@ export const HsmPasswordScreenContent = ({
       <ContentWrapper>
         <VSpacer size={8} />
         <VStack space={24}>
-          <PasswordField
+          <HsmPasswordField
             accessibilityLabel={t('presentation.hsmPassword.inputLabel')}
             bottomMessage={t('presentation.hsmPassword.attempt', {
               attempt: HSM_PASSWORD_MAX_ATTEMPTS - remainingAttempts + 1,
               maxAttempts: HSM_PASSWORD_MAX_ATTEMPTS
             })}
             isEditing={!isAuthorizing}
-            onChangeText={setPassword}
+            onChangeText={setHsmPassword}
             placeholder={t('presentation.hsmPassword.inputLabel')}
             rightAction={{
               hideAccessibilityLabel: t('presentation.hsmPassword.hide'),
               revealAccessibilityLabel: t('presentation.hsmPassword.reveal'),
               type: 'reveal'
             }}
-            value={password}
+            value={hsmPassword}
           />
           {remainingAttempts < HSM_PASSWORD_MAX_ATTEMPTS && (
             <Alert
@@ -153,22 +117,22 @@ export const HsmPasswordScreenContent = ({
               variant="warning"
             />
           )}
-          <View style={styles.forgotPassword}>
+          <View style={styles.forgotHsmPassword}>
             <IOButton
               label={t('presentation.hsmPassword.forgot')}
-              onPress={forgotPasswordBottomSheet.present}
+              onPress={forgotHsmPasswordBottomSheet.present}
               variant="link"
             />
           </View>
         </VStack>
       </ContentWrapper>
-      {forgotPasswordBottomSheet.bottomSheet}
+      {forgotHsmPasswordBottomSheet.bottomSheet}
     </IOScrollViewWithLargeHeader>
   );
 };
 
 const styles = StyleSheet.create({
-  forgotPassword: {
+  forgotHsmPassword: {
     alignItems: 'flex-start'
   }
 });

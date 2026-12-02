@@ -9,7 +9,13 @@ import {
   useIOTheme
 } from '@pagopa/io-app-design-system';
 import { Ref, useState } from 'react';
-import { Platform, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  TextInput,
+  TextInputProps,
+  View
+} from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -17,13 +23,29 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated';
 
-type Props = {
+type Props = Pick<
+  TextInputProps,
+  'onSubmitEditing' | 'returnKeyType' | 'submitBehavior'
+> & {
   accessibilityLabel: string;
   bottomMessage?: string;
+  /**
+   * Shows the lock icon on the left, defaults to true
+   */
+  hasLockIcon?: boolean;
   inputRef?: Ref<TextInput>;
   isEditing: boolean;
+  /**
+   * Shows the field and the bottom message in the error state
+   */
+  isError?: boolean;
+  /**
+   * Highlights the border as the focused design system inputs, defaults to `isEditing`
+   */
+  isHighlighted?: boolean;
   onBlur?: () => void;
   onChangeText: (value: string) => void;
+  onFocus?: () => void;
   /**
    * Label shown inside the field, which moves above the value when the field is focused or filled
    */
@@ -62,15 +84,22 @@ type RightAction =
  * The design system inputs don't allow a custom right element, dim the whole field when disabled,
  * and push the text down on iOS, thus they are not used.
  */
-export const PasswordField = ({
+export const HsmPasswordField = ({
   accessibilityLabel,
   bottomMessage,
+  hasLockIcon = true,
   inputRef,
   isEditing,
+  isError = false,
+  isHighlighted = isEditing,
   onBlur,
   onChangeText,
+  onFocus,
+  onSubmitEditing,
   placeholder,
+  returnKeyType,
   rightAction,
+  submitBehavior,
   value
 }: Props) => {
   const theme = useIOTheme();
@@ -103,22 +132,30 @@ export const PasswordField = ({
     };
   });
 
-  const borderStyle = isEditing
+  const borderStyle = isError
     ? {
-        borderColor: IOColors[theme['interactiveElem-default']],
-        borderWidth: 2,
-        paddingHorizontal: 11
-      }
-    : {
-        borderColor: IOColors[theme['textInputBorder-default']],
+        borderColor: IOColors[theme.errorText],
         borderWidth: 1,
         paddingHorizontal: 12
-      };
+      }
+    : isHighlighted
+      ? {
+          borderColor: IOColors[theme['interactiveElem-default']],
+          borderWidth: 2,
+          paddingHorizontal: 11
+        }
+      : {
+          borderColor: IOColors[theme['textInputBorder-default']],
+          borderWidth: 1,
+          paddingHorizontal: 12
+        };
 
   return (
     <View>
       <View style={[styles.container, borderStyle]}>
-        <Icon color={theme['icon-decorative']} name="locked" size={24} />
+        {hasLockIcon && (
+          <Icon color={theme['icon-decorative']} name="locked" size={24} />
+        )}
         <View style={styles.inputWrapper}>
           {placeholder && (
             <View pointerEvents="none" style={styles.labelWrapper}>
@@ -152,8 +189,11 @@ export const PasswordField = ({
             onChangeText={onChangeText}
             onFocus={() => {
               isFocused.value = true;
+              onFocus?.();
             }}
+            onSubmitEditing={onSubmitEditing}
             ref={inputRef}
+            returnKeyType={returnKeyType}
             secureTextEntry={rightAction.type === 'reveal' && !isRevealed}
             selectionColor={IOColors[theme['interactiveElem-default']]}
             style={[
@@ -177,30 +217,19 @@ export const PasswordField = ({
                   ]
               }
             ]}
+            submitBehavior={submitBehavior}
             value={value}
           />
         </View>
-        {rightAction.type === 'edit' ? (
-          <IconButton
-            accessibilityLabel={rightAction.editAccessibilityLabel}
-            icon="edit"
-            onPress={rightAction.onEditPress}
-          />
-        ) : (
-          <IconButton
-            accessibilityLabel={
-              isRevealed
-                ? rightAction.hideAccessibilityLabel
-                : rightAction.revealAccessibilityLabel
-            }
-            icon={isRevealed ? 'eyeHide' : 'eyeShow'}
-            onPress={() => setIsRevealed(revealed => !revealed)}
-          />
-        )}
+        <RightActionButton
+          isRevealed={isRevealed}
+          onRevealPress={() => setIsRevealed(revealed => !revealed)}
+          rightAction={rightAction}
+        />
       </View>
       {bottomMessage && (
         <BodySmall
-          color={theme['textBody-tertiary']}
+          color={isError ? theme.errorText : theme['textBody-tertiary']}
           style={styles.bottomMessage}
           weight="Regular"
         >
@@ -209,6 +238,41 @@ export const PasswordField = ({
       )}
     </View>
   );
+};
+
+type RightActionButtonProps = {
+  isRevealed: boolean;
+  onRevealPress: () => void;
+  rightAction: RightAction;
+};
+
+const RightActionButton = ({
+  isRevealed,
+  onRevealPress,
+  rightAction
+}: RightActionButtonProps) => {
+  switch (rightAction.type) {
+    case 'edit':
+      return (
+        <IconButton
+          accessibilityLabel={rightAction.editAccessibilityLabel}
+          icon="edit"
+          onPress={rightAction.onEditPress}
+        />
+      );
+    case 'reveal':
+      return (
+        <IconButton
+          accessibilityLabel={
+            isRevealed
+              ? rightAction.hideAccessibilityLabel
+              : rightAction.revealAccessibilityLabel
+          }
+          icon={isRevealed ? 'eyeHide' : 'eyeShow'}
+          onPress={onRevealPress}
+        />
+      );
+  }
 };
 
 const styles = StyleSheet.create({
