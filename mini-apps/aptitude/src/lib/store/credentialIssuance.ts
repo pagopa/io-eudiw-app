@@ -112,6 +112,8 @@ const credentialIssuanceStatusSlice = createSlice({
         state.requestedCredential = action.payload.credential;
         state.requestedCredentialIssuerUrl = action.payload.issuerUrl;
       }
+      state.requestedCredentialType = undefined;
+      state.statusPostAuth = setInitial();
       state.statusPreAuth = setLoading();
     },
     setCredentialIssuancePreAuthSuccess: (
