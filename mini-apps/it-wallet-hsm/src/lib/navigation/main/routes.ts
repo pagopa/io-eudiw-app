@@ -2,8 +2,15 @@
  * Routes definition for {@link MainStackNavigator}.
  */
 const MAIN_ROUTES = {
+  // IT-Wallet password reset flow, which can be started from more screens
+  HSM_PASSWORD_RESET: {
+    LOCKED: 'MAIN_HSM_PASSWORD_RESET_LOCKED',
+    MAIN: 'MAIN_HSM_PASSWORD_RESET',
+    SUCCESS: 'MAIN_HSM_PASSWORD_RESET_SUCCESS'
+  },
   SCAN_QR: 'MAIN_SCAN_QR',
   SETTINGS: {
+    IT_WALLET: 'MAIN_SETTINGS_IT_WALLET',
     MAIN: 'MAIN_SETTINGS',
     PREFERENCES: {
       APPEARANCE: 'MAIN_SETTINGS_PREFERENCES_APPEARANCE',

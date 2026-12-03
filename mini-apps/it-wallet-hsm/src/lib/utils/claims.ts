@@ -224,7 +224,7 @@ const base64ImageSchema = z
  */
 const dateThatCanExpireSchema = z
   .object({
-    id: z.enum(['expiry_date']),
+    id: z.enum(['date_of_expiry', 'expiry_date']),
     value: z.string()
   })
   .transform(obj => obj.value)

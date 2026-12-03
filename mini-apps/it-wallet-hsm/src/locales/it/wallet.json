@@ -99,7 +99,7 @@
   },
   "pidIssuance": {
     "loading": "Attendi qualche secondo",
-    "passwordIntro": {
+    "hsmPasswordIntro": {
       "section": "Ci siamo quasi!",
       "title": "Stai per ottenere la password di IT-Wallet",
       "description": "Ti sarà richiesta solo per condividere i dati del tuo IT-Wallet con servizi europei e per operazioni ad alta sicurezza, come aprire un conto bancario o firmare documenti.",
@@ -110,7 +110,7 @@
         "primaryAction": "Ho capito"
       }
     },
-    "password": {
+    "hsmPassword": {
       "title": "Ecco la tua password: salvala in un luogo sicuro",
       "inputLabel": "Password di IT-Wallet",
       "edit": "Modifica password",
@@ -199,7 +199,7 @@
         "deactivateItWallet": "Disattiva IT-Wallet",
         "hideClaimValues": "Nascondi gli attributi del documento",
         "pariPurchases": "Dettaglio acquisti",
-        "newPassword": "Ottieni una nuova password",
+        "newHsmPassword": "Ottieni una nuova password",
         "discoverItWallet": "Scopri di più su IT-Wallet"
       },
       "dialogs": {
@@ -383,6 +383,11 @@
           "organizationName": "Nome Organizzazione",
           "countryCode": "Codice Nazione"
         }
+      },
+      "expireDateInfo": {
+        "title": "Cosa significa?",
+        "body": "È la data di scadenza del portafoglio IT-Wallet. In prossimità di questa data riceverai istruzioni in app per confermare la tua identità e mantenere la funzionalità attiva.",
+        "primaryAction": "Ho capito"
       }
     }
   },
@@ -520,10 +525,14 @@
         "description": "Rimuove tutte le impostazioni e i dati dell'app"
       }
     },
-    "changeRemotePin": {
-      "title": "Cambia PIN HSM",
-      "description": "Modifica il PIN che protegge la chiave remota del PID",
-      "error": "Impossibile cambiare il PIN HSM"
+    "itWallet": {
+      "title": "IT-Wallet",
+      "description": "Gestisci il tuo portafoglio digitale",
+      "screenDescription": "È il tuo portafoglio digitale ufficiale.",
+      "activation": "Hai attivato IT-Wallet con CieID il {{date}}.",
+      "content": "###### Cosa puoi fare con il portafoglio digitale?\n\n- Ottieni la versione digitale dei tuoi documenti personali, titoli, attestati\n- Dimostri identità e idoneità alla guida con la Patente digitale\n- Accedi ai servizi digitali in pochi passaggi\n- Usi la Tessera Sanitaria per acquistare farmaci e prenotare visite mediche\n\nPer saperne di più, visita il sito IT-Wallet",
+      "changeHsmPassword": "Modifica password",
+      "activate": "Attiva IT-Wallet"
     }
   },
   "credentialOffer": {
@@ -585,11 +594,42 @@
   "remoteWscd": {
     "pin": {
       "title": "PIN HSM",
-      "currentTitle": "PIN HSM attuale",
-      "newTitle": "Nuovo PIN HSM",
       "placeholder": "Inserisci il PIN",
       "confirm": "Conferma",
       "cancel": "Annulla"
     }
+  },
+  "hsmPasswordReset": {
+    "title": "Modifica la password di IT-Wallet",
+    "currentHsmPassword": {
+      "title": "Inserisci la password attuale",
+      "description": "La password è composta da almeno {{minLength}} caratteri, tra cui una lettera maiuscola, una lettera minuscola, almeno un numero e almeno un carattere speciale.",
+      "inputLabel": "Password attuale",
+      "wrongHsmPassword": "Password errata. {{attempt}}"
+    },
+    "newHsmPassword": {
+      "title": "Inserisci la nuova password",
+      "inputLabel": "Nuova password",
+      "sameHsmPassword": "Le password non possono coincidere",
+      "copy": "Copia password",
+      "copied": "Nuova password copiata",
+      "bottomSheet": {
+        "title": "Non dimenticare di copiare e salvare la tua password",
+        "body": "Copia e salva la password in un luogo sicuro. Se la perdi, il tuo IT-Wallet potrebbe essere disattivato e per continuare a usare i tuoi documenti, dovrai ripetere l’autenticazione con CIE.",
+        "primaryAction": "Copia nuova password",
+        "secondaryAction": "Continua"
+      }
+    },
+    "primaryAction": "Continua",
+    "success": {
+      "title": "La password di IT-Wallet è stata aggiornata"
+    },
+    "locked": {
+      "title": "Non è più possibile reimpostare la password",
+      "subtitle": "Per continuare ad usare IT-Wallet devi confermare la tua identità e ottenere una nuova password",
+      "primaryAction": "Conferma identità",
+      "secondaryAction": "Annulla"
+    },
+    "error": "Non è stato possibile aggiornare la password. Riprova."
   }
 }

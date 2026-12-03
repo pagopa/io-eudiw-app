@@ -2,8 +2,12 @@ import { NavigatorScreenParams, PathConfigMap } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 
 import { RemotePinPrompt } from '../../components/RemotePinPrompt';
+import HsmPasswordReset from '../../screens/hsmPasswordReset/HsmPasswordReset';
+import HsmPasswordResetLocked from '../../screens/hsmPasswordReset/HsmPasswordResetLocked';
+import HsmPasswordResetSuccess from '../../screens/hsmPasswordReset/HsmPasswordResetSuccess';
 import QrCodeScanScreen from '../../screens/presentation/QrCodeScanScreen';
 import Appearance from '../../screens/settings/Appearance';
+import ItwSettings from '../../screens/settings/ItwSettings';
 import Preference from '../../screens/settings/Preferences';
 import Settings from '../../screens/settings/Settings';
 // Internal Imports
@@ -17,7 +21,11 @@ import MAIN_ROUTES from './routes';
  * Screen parameters for the main navigator.
  */
 export type MainNavigatorParamsList = {
+  [MAIN_ROUTES.HSM_PASSWORD_RESET.LOCKED]: undefined;
+  [MAIN_ROUTES.HSM_PASSWORD_RESET.MAIN]: undefined;
+  [MAIN_ROUTES.HSM_PASSWORD_RESET.SUCCESS]: undefined;
   [MAIN_ROUTES.SCAN_QR]: undefined;
+  [MAIN_ROUTES.SETTINGS.IT_WALLET]: undefined;
   [MAIN_ROUTES.SETTINGS.MAIN]: undefined;
   [MAIN_ROUTES.SETTINGS.PREFERENCES.APPEARANCE]: undefined;
   [MAIN_ROUTES.SETTINGS.PREFERENCES.MAIN]: undefined;
@@ -74,6 +82,25 @@ export const MainStackNavigator = () => (
         component={Appearance}
         name={MAIN_ROUTES.SETTINGS.PREFERENCES.APPEARANCE}
       />
+      <Stack.Screen
+        component={ItwSettings}
+        name={MAIN_ROUTES.SETTINGS.IT_WALLET}
+      />
+
+      <Stack.Group screenOptions={{ gestureEnabled: false }}>
+        <Stack.Screen
+          component={HsmPasswordReset}
+          name={MAIN_ROUTES.HSM_PASSWORD_RESET.MAIN}
+        />
+        <Stack.Screen
+          component={HsmPasswordResetSuccess}
+          name={MAIN_ROUTES.HSM_PASSWORD_RESET.SUCCESS}
+        />
+        <Stack.Screen
+          component={HsmPasswordResetLocked}
+          name={MAIN_ROUTES.HSM_PASSWORD_RESET.LOCKED}
+        />
+      </Stack.Group>
     </Stack.Navigator>
     <RemotePinPrompt />
   </>

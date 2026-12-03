@@ -111,16 +111,16 @@ const authorizePresentations = async (
 
   const sessionId = selectSessionId(getState());
   for (;;) {
-    const passwordAction = take(
+    const hsmPasswordAction = take(
       isAnyOf(setPresentationHsmPassword, setPostDefinitionCancel)
     );
     dispatch(setPostDefinitionStep('hsmPasswordRequired'));
-    const [action] = await passwordAction;
+    const [action] = await hsmPasswordAction;
     if (!setPresentationHsmPassword.match(action)) {
       return undefined;
     }
     dispatch(setPostDefinitionStep('authorizing'));
-    const { password } = action.payload;
+    const { hsmPassword } = action.payload;
     try {
       const presentations = await prepare(
         credentialsToPresent.map(c => {
@@ -130,7 +130,7 @@ const authorizePresentations = async (
                 ...c,
                 signer: createRemoteSignerFor(
                   remoteKey,
-                  async () => password,
+                  async () => hsmPassword,
                   sessionId
                 )
               }

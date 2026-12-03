@@ -26,8 +26,10 @@ const PresentationHsmPassword = () => {
     <HsmPasswordScreenContent
       isAuthorizing={postDefinitionStatus.step === 'authorizing'}
       onBack={showCancelDialog}
-      onForgotPassword={() => dispatch(setPostDefinitionCancel())}
-      onSubmit={password => dispatch(setPresentationHsmPassword({ password }))}
+      onForgotHsmPassword={() => dispatch(setPostDefinitionCancel())}
+      onSubmit={hsmPassword =>
+        dispatch(setPresentationHsmPassword({ hsmPassword }))
+      }
     />
   );
 };

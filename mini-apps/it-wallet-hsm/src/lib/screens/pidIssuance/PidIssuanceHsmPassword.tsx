@@ -6,51 +6,45 @@ import {
   useIOBottomSheetModal
 } from '@io-eudiw-app/commons';
 import {
-  BodySmall,
   ButtonText,
   ContentWrapper,
   FooterActions,
-  HStack,
   Icon,
   useIOTheme,
-  VSpacer,
-  VStack
+  VSpacer
 } from '@pagopa/io-app-design-system';
 import { StackScreenProps } from '@react-navigation/stack';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, TextInput } from 'react-native';
 
-import { PasswordField } from '../../components/PasswordField';
+import { HsmPasswordField } from '../../components/HsmPasswordField';
+import { HsmPasswordRequirements } from '../../components/HsmPasswordRequirements';
 import { WalletNavigatorParamsList } from '../../navigation/wallet/WalletNavigator';
 import { useAppDispatch } from '../../store';
-import { setPidIssuancePassword } from '../../store/pidIssuance';
+import { setPidIssuanceHsmPassword } from '../../store/pidIssuance';
 import {
-  generatePassword,
-  getPasswordRequirements,
-  isValidPassword,
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_REQUIREMENTS
-} from '../../utils/password';
+  generateHsmPassword,
+  isValidHsmPassword
+} from '../../utils/hsmPassword';
 
 type Props = StackScreenProps<
   WalletNavigatorParamsList,
-  'PID_ISSUANCE_PASSWORD'
+  'PID_ISSUANCE_HSM_PASSWORD'
 >;
 
 /**
  * Screen which shows the HSM password generated for the user, who can edit it.
  * Once confirmed, the password is handed over to the PID issuance flow and the user moves forward to the PID preview screen.
  */
-const PidIssuancePassword = ({ navigation }: Props) => {
+const PidIssuanceHsmPassword = ({ navigation }: Props) => {
   const { t } = useTranslation(['hsm', 'common']);
-  const [password, setPassword] = useState(generatePassword);
+  const [hsmPassword, setHsmPassword] = useState(generateHsmPassword);
   const [isEditing, setIsEditing] = useState(false);
   const theme = useIOTheme();
   const dispatch = useAppDispatch();
   const inputRef = useRef<TextInput>(null);
-  const isValid = isValidPassword(password);
-  const requirements = getPasswordRequirements(password);
+  const isValid = isValidHsmPassword(hsmPassword);
 
   useHeaderSecondLevel({ title: '' });
 
@@ -61,16 +55,16 @@ const PidIssuancePassword = ({ navigation }: Props) => {
   };
 
   const stopEditing = () => {
-    if (isValidPassword(password)) {
+    if (isValidHsmPassword(hsmPassword)) {
       setIsEditing(false);
     }
   };
 
-  const lostPasswordBottomSheet = useIOBottomSheetModal({
+  const lostHsmPasswordBottomSheet = useIOBottomSheetModal({
     closeAccessibilityLabel: t('common:buttons.close'),
     component: (
       <>
-        <IOMarkdown content={t('pidIssuance.password.bottomSheet.body')} />
+        <IOMarkdown content={t('pidIssuance.hsmPassword.bottomSheet.body')} />
         <VSpacer size={32} />
       </>
     ),
@@ -78,10 +72,10 @@ const PidIssuancePassword = ({ navigation }: Props) => {
       <FooterActions
         actions={{
           primary: {
-            label: t('pidIssuance.password.bottomSheet.primaryAction'),
+            label: t('pidIssuance.hsmPassword.bottomSheet.primaryAction'),
             onPress: () => {
-              lostPasswordBottomSheet.dismiss();
-              dispatch(setPidIssuancePassword({ password }));
+              lostHsmPasswordBottomSheet.dismiss();
+              dispatch(setPidIssuanceHsmPassword({ hsmPassword }));
               navigation.replace('PID_ISSUANCE_PREVIEW');
             }
           },
@@ -89,7 +83,7 @@ const PidIssuancePassword = ({ navigation }: Props) => {
         }}
       />
     ),
-    title: t('pidIssuance.password.bottomSheet.title')
+    title: t('pidIssuance.hsmPassword.bottomSheet.title')
   });
 
   return (
@@ -97,62 +91,42 @@ const PidIssuancePassword = ({ navigation }: Props) => {
       actions={{
         primary: {
           disabled: !isValid,
-          label: t('pidIssuance.password.primaryAction'),
+          label: t('pidIssuance.hsmPassword.primaryAction'),
           onPress: () => {
             inputRef.current?.blur();
             setIsEditing(false);
-            lostPasswordBottomSheet.present();
+            lostHsmPasswordBottomSheet.present();
           }
         },
         type: 'SingleButton'
       }}
-      title={{ label: t('pidIssuance.password.title') }}
+      title={{ label: t('pidIssuance.hsmPassword.title') }}
     >
       <ContentWrapper>
         <VSpacer size={24} />
-        <PasswordField
-          accessibilityLabel={t('pidIssuance.password.inputLabel')}
+        <HsmPasswordField
+          accessibilityLabel={t('pidIssuance.hsmPassword.inputLabel')}
           inputRef={inputRef}
           isEditing={isEditing}
           onBlur={stopEditing}
-          onChangeText={setPassword}
+          onChangeText={setHsmPassword}
           rightAction={{
-            editAccessibilityLabel: t('pidIssuance.password.edit'),
+            editAccessibilityLabel: t('pidIssuance.hsmPassword.edit'),
             onEditPress: startEditing,
             type: 'edit'
           }}
-          value={password}
+          value={hsmPassword}
         />
-        {isEditing && (
-          <VStack space={4} style={styles.requirements}>
-            <BodySmall color="grey-700">
-              {t('pidIssuance.password.requirements.title', {
-                minLength: PASSWORD_MIN_LENGTH
-              })}
-            </BodySmall>
-            {PASSWORD_REQUIREMENTS.map(requirement => (
-              <HStack key={requirement} space={8} style={styles.requirement}>
-                <Icon
-                  color={requirements[requirement] ? 'success-500' : 'grey-300'}
-                  name="success"
-                  size={16}
-                />
-                <BodySmall color="grey-700">
-                  {t(`pidIssuance.password.requirements.${requirement}`)}
-                </BodySmall>
-              </HStack>
-            ))}
-          </VStack>
-        )}
+        {isEditing && <HsmPasswordRequirements hsmPassword={hsmPassword} />}
         <VSpacer size={24} />
         <Pressable
-          accessibilityLabel={t('pidIssuance.password.copy')}
+          accessibilityLabel={t('pidIssuance.hsmPassword.copy')}
           accessibilityRole="button"
           hitSlop={14}
           onPress={() =>
             clipboardSetStringWithFeedback(
-              password,
-              t('pidIssuance.password.copied')
+              hsmPassword,
+              t('pidIssuance.hsmPassword.copied')
             )
           }
           style={({ pressed }) => [styles.copy, pressed && styles.pressed]}
@@ -164,16 +138,16 @@ const PidIssuancePassword = ({ navigation }: Props) => {
             size={24}
           />
           <ButtonText color={theme['interactiveElem-default']}>
-            {t('pidIssuance.password.copy')}
+            {t('pidIssuance.hsmPassword.copy')}
           </ButtonText>
         </Pressable>
       </ContentWrapper>
-      {lostPasswordBottomSheet.bottomSheet}
+      {lostHsmPasswordBottomSheet.bottomSheet}
     </IOScrollViewWithLargeHeader>
   );
 };
 
-export default PidIssuancePassword;
+export default PidIssuanceHsmPassword;
 
 const styles = StyleSheet.create({
   copy: {
@@ -185,11 +159,5 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.6
-  },
-  requirement: {
-    alignItems: 'center'
-  },
-  requirements: {
-    marginTop: 8
   }
 });

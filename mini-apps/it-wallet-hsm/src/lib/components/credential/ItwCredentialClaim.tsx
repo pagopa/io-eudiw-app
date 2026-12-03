@@ -1,11 +1,17 @@
 import {
   clipboardSetStringWithFeedback,
   getSafeText,
+  IOMarkdown,
   useIOBottomSheetModal
 } from '@io-eudiw-app/commons';
-import { Divider, ListItemInfo } from '@pagopa/io-app-design-system';
+import {
+  Divider,
+  FooterActions,
+  ListItemInfo,
+  VSpacer
+} from '@pagopa/io-app-design-system';
 import { t } from 'i18next';
-import { Fragment, useMemo } from 'react';
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image } from 'react-native';
 import * as z from 'zod';
@@ -140,24 +146,51 @@ const PlainTextClaimItem = ({
 };
 
 /**
- * Component which renders a date type claim with an optional icon and expiration badge.
+ * Returns the badge which shows the status of a credential when it's expired or invalid.
+ * @param status - the status of the credential
+ */
+const getStatusBadge = (
+  status?: ItwCredentialStatus
+): ListItemInfo['endElement'] => {
+  const ns = 'presentation.credentialDetails.status';
+  switch (status) {
+    case 'expired':
+      return {
+        componentProps: {
+          text: t(`${ns}.expired`, { ns: 'hsm' }),
+          variant: 'error'
+        },
+        type: 'badge'
+      };
+    case 'invalid':
+      return {
+        componentProps: {
+          text: t(`${ns}.invalid`, { ns: 'hsm' }),
+          variant: 'error'
+        },
+        type: 'badge'
+      };
+    default:
+      return undefined;
+  }
+};
+
+/**
+ * Component which renders a date type claim.
  * @param label - the label of the claim
  * @param claim - the value of the claim
- * @param status - the status of the claim, used to show an expiration badge
  * @param hidden - a flag to hide the claim value
  */
 const DateClaimItem = ({
   claim,
   hidden,
   label,
-  reversed,
-  status
+  reversed
 }: {
   claim: Date;
   hidden?: boolean;
   label: string;
   reversed: boolean;
-  status?: ItwCredentialStatus;
 }) => {
   // Remove the timezone offset to display the date in its original format
   const realValue = claim.toLocaleDateString();
@@ -166,52 +199,101 @@ const DateClaimItem = ({
     ? getHiddenClaimAccessibilityText()
     : realValue;
 
-  const endElement: ListItemInfo['endElement'] = useMemo(() => {
-    if (hidden) {
-      return undefined;
-    }
-    const ns = 'presentation.credentialDetails.status';
-    switch (status) {
-      case 'expired':
-        return {
-          componentProps: {
-            text: t(`${ns}.expired`, { ns: 'hsm' }),
-            variant: 'error'
-          },
-          type: 'badge'
-        };
-      case 'expiring':
-      case 'jwtExpiring':
-      case 'valid':
-        return {
-          componentProps: {
-            text: t(`${ns}.valid`, { ns: 'hsm' }),
-            variant: 'success'
-          },
-          type: 'badge'
-        };
-      case 'invalid':
-        return {
-          componentProps: {
-            text: t(`${ns}.invalid`, { ns: 'hsm' }),
-            variant: 'error'
-          },
-          type: 'badge'
-        };
-      default:
-        return undefined;
-    }
-  }, [status, hidden]);
-
   return (
     <ListItemInfo
       accessibilityLabel={`${label} ${accessibilityStateText}`}
-      endElement={endElement}
       key={`${label}-${displayValue}`}
       label={label}
       reversed={reversed}
       value={displayValue}
     />
+  );
+};
+
+/**
+ * Component which renders the expiration date claim with the badge of the credential status when it's expired or invalid.
+ * The PID shows an info button which explains its meaning instead, unless it's expired.
+ * @param label - the label of the claim
+ * @param claim - the value of the claim
+ * @param status - the status of the credential, used to show the badge
+ * @param hidden - a flag to hide the claim value
+ * @param isPid - whether the claim belongs to the PID
+ */
+const ExpireDateClaimItem = ({
+  claim,
+  hidden,
+  isPid,
+  label,
+  reversed,
+  status
+}: {
+  claim: Date;
+  hidden?: boolean;
+  isPid?: boolean;
+  label: string;
+  reversed: boolean;
+  status?: ItwCredentialStatus;
+}) => {
+  const { t } = useTranslation(['hsm', 'common']);
+  // Remove the timezone offset to display the date in its original format
+  const realValue = claim.toLocaleDateString();
+  const displayValue = hidden ? HIDDEN_CLAIM_TEXT : realValue;
+  const accessibilityStateText = hidden
+    ? getHiddenClaimAccessibilityText()
+    : realValue;
+
+  const infoBottomSheet = useIOBottomSheetModal({
+    closeAccessibilityLabel: t('common:buttons.close'),
+    component: (
+      <>
+        <IOMarkdown
+          content={t('verifiableCredentials.claims.expireDateInfo.body')}
+        />
+        <VSpacer size={32} />
+      </>
+    ),
+    footer: (
+      <FooterActions
+        actions={{
+          primary: {
+            label: t(
+              'verifiableCredentials.claims.expireDateInfo.primaryAction'
+            ),
+            onPress: () => infoBottomSheet.dismiss()
+          },
+          type: 'SingleButton'
+        }}
+      />
+    ),
+    title: t('verifiableCredentials.claims.expireDateInfo.title')
+  });
+
+  return (
+    <>
+      <ListItemInfo
+        accessibilityLabel={`${label} ${accessibilityStateText}`}
+        endElement={
+          hidden
+            ? undefined
+            : status !== 'expired' && isPid
+              ? {
+                  componentProps: {
+                    accessibilityLabel: t(
+                      'verifiableCredentials.claims.expireDateInfo.title'
+                    ),
+                    icon: 'info',
+                    onPress: () => infoBottomSheet.present()
+                  },
+                  type: 'iconButton'
+                }
+              : getStatusBadge(status)
+        }
+        label={label}
+        reversed={reversed}
+        value={displayValue}
+      />
+      {infoBottomSheet.bottomSheet}
+    </>
   );
 };
 
@@ -465,6 +547,7 @@ const VerificationEvidenceClaimItem = ({
  * @param clipboardSuccessMessage - the message to show when the claim value is copied to the clipboard
  * @param showLabel - the label to show for the details button of some claim types
  * @param hidden - a flag to hide the claim value
+ * @param isPid - a flag to indicate if the claim belongs to the PID
  * @param isPreview - a flag to indicate if the claim is being rendered in preview mode
  * @param credentialStatus - the status of the credential, used for expiration date claims
  * @param credentialType - the type of the credential, used for analytics tracking
@@ -474,6 +557,7 @@ export const ItwCredentialClaim = ({
   clipboardSuccessMessage,
   credentialStatus,
   hidden,
+  isPid,
   isPreview,
   reversed = false,
   showLabel
@@ -482,6 +566,7 @@ export const ItwCredentialClaim = ({
   clipboardSuccessMessage: string;
   credentialStatus?: ItwCredentialStatus;
   hidden?: boolean;
+  isPid?: boolean;
   isPreview?: boolean;
   reversed?: boolean;
   showLabel: string;
@@ -526,9 +611,10 @@ export const ItwCredentialClaim = ({
         return null; // We want to hide the claim if it's empty
       case 'expireDate':
         return (
-          <DateClaimItem
+          <ExpireDateClaimItem
             claim={claim.parsed.value}
             hidden={hidden}
+            isPid={isPid}
             label={claim.label}
             reversed={reversed}
             status={!isPreview ? credentialStatus : undefined}

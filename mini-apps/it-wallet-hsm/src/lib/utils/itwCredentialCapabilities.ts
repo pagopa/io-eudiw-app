@@ -5,6 +5,8 @@ import { IOToast, type ListItemAction } from '@pagopa/io-app-design-system';
 import I18n from 'i18next';
 import z from 'zod';
 
+import MAIN_ROUTES from '../navigation/main/routes';
+import { navigator } from '../navigation/utils';
 import { useAppSelector } from '../store';
 import { selectCredential } from '../store/credentials';
 import { wellKnownCredential } from './credentials';
@@ -106,18 +108,22 @@ const itwCredentialCapabilities: Record<string, ItwCredentialCapabilities> = {
     ...DEFAULT_CAPABILITIES,
     getExtraCredentialActions: () => [
       {
-        key: 'PID_NEW_PASSWORD',
+        key: 'PID_NEW_HSM_PASSWORD',
         props: {
           accessibilityLabel: I18n.t(
-            'presentation.credentialDetails.actions.newPassword',
+            'presentation.credentialDetails.actions.newHsmPassword',
             { ns: 'hsm' }
           ),
           icon: 'securityPad',
-          label: I18n.t('presentation.credentialDetails.actions.newPassword', {
-            ns: 'hsm'
-          }),
-          onPress: showFeatureUnavailableToast,
-          testID: 'PID_NEW_PASSWORD_TESTID',
+          label: I18n.t(
+            'presentation.credentialDetails.actions.newHsmPassword',
+            {
+              ns: 'hsm'
+            }
+          ),
+          onPress: () =>
+            navigator.navigate(MAIN_ROUTES.HSM_PASSWORD_RESET.MAIN),
+          testID: 'PID_NEW_HSM_PASSWORD_TESTID',
           variant: 'primary'
         }
       },

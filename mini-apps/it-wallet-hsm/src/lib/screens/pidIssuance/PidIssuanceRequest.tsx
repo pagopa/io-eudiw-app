@@ -61,9 +61,9 @@ const PidIssuanceRequest = () => {
   }, [dispatch]);
 
   useEffect(() => {
-    if (step === 'passwordRequired') {
+    if (step === 'hsmPasswordRequired') {
       navigation.navigate('MAIN_WALLET_NAV', {
-        screen: 'PID_ISSUANCE_PASSWORD_INTRO'
+        screen: 'PID_ISSUANCE_HSM_PASSWORD_INTRO'
       });
     }
   }, [step, navigation]);

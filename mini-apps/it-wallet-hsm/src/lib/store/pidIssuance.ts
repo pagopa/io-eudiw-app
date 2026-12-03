@@ -45,10 +45,13 @@ export type PidIssuanceErrorType = 'issuance' | 'persist';
 /**
  * Steps of the PID issuance flow while it is loading:
  * `authorization` until the user is authenticated and the access is authorized,
- * `passwordRequired` while waiting for the HSM password chosen by the user,
+ * `hsmPasswordRequired` while waiting for the HSM password chosen by the user,
  * `issuing` while the PID key is enrolled on the Remote WSCD and the PID is obtained.
  */
-export type PidIssuanceStep = 'authorization' | 'issuing' | 'passwordRequired';
+export type PidIssuanceStep =
+  | 'authorization'
+  | 'hsmPasswordRequired'
+  | 'issuing';
 
 type PidIssuanceStatusSlice = {
   instanceCreation: AsyncStatusValues;
@@ -129,9 +132,9 @@ const pidIssuanceStatusSlice = createSlice({
     // the issuance status to loading.
     // Hands the HSM password chosen by the user over to the obtainPidListener.
     // The password is the Remote WSCD PIN of the PID key, thus it is only carried by the action and never stored in the state.
-    setPidIssuancePassword: (
+    setPidIssuanceHsmPassword: (
       _state,
-      _action: PayloadAction<{ password: string }>
+      _action: PayloadAction<{ hsmPassword: string }>
     ) => undefined,
     setPidIssuanceRequest: state => {
       state.issuance = setLoading('authorization');
@@ -159,7 +162,7 @@ export const {
   resetPidIssuance,
   setPendingCredential,
   setPidIssuanceError,
-  setPidIssuancePassword,
+  setPidIssuanceHsmPassword,
   setPidIssuanceRequest,
   setPidIssuanceStep,
   setPidIssuanceStored,
