@@ -22,7 +22,7 @@ import {
 } from '@pagopa/io-app-design-system';
 import { CommonActions } from '@react-navigation/native';
 import { StackScreenProps } from '@react-navigation/stack';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Keyboard,
@@ -180,27 +180,34 @@ const useScrollToSectionOnFocus = (isFocused: boolean) => {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const contentY = useRef(0);
   const sectionY = useRef(0);
+  const screenHeight = useRef(0);
 
-  useEffect(() => {
-    if (!isFocused) {
-      return;
-    }
-    const scrollToSection = () =>
+  const scrollToSection = useCallback(
+    () =>
       scrollRef.current?.scrollTo({
         animated: true,
         y: contentY.current + sectionY.current
-      });
-    scrollToSection();
-    const subscription = Keyboard.addListener(
-      'keyboardDidShow',
-      scrollToSection
-    );
-    return () => subscription.remove();
-  }, [isFocused, scrollRef]);
+      }),
+    [scrollRef]
+  );
+
+  useEffect(() => {
+    if (isFocused) {
+      scrollToSection();
+    }
+  }, [isFocused, scrollToSection]);
 
   return {
     onContentLayout: (e: LayoutChangeEvent) => {
       contentY.current = e.nativeEvent.layout.y;
+    },
+    // The screen shrinks when the keyboard is shown: on Android this happens after the keyboard events, thus the layout is used
+    onScreenLayout: (e: LayoutChangeEvent) => {
+      const { height } = e.nativeEvent.layout;
+      if (isFocused && height < screenHeight.current) {
+        scrollToSection();
+      }
+      screenHeight.current = height;
     },
     onSectionLayout: (e: LayoutChangeEvent) => {
       sectionY.current = e.nativeEvent.layout.y;
@@ -225,7 +232,7 @@ const HsmPasswordReset = ({ navigation }: Props) => {
   const [isSameHsmPassword, setIsSameHsmPassword] = useState(false);
   const [isChanging, setIsChanging] = useState(false);
   const { attempt, revealAction } = useHsmPasswordFieldsProps();
-  const { onContentLayout, onSectionLayout, scrollRef } =
+  const { onContentLayout, onScreenLayout, onSectionLayout, scrollRef } =
     useScrollToSectionOnFocus(focusedField === 'new');
 
   const canContinue =
@@ -300,7 +307,7 @@ const HsmPasswordReset = ({ navigation }: Props) => {
   };
 
   return (
-    <KeyboardAvoidingScreen>
+    <KeyboardAvoidingScreen onLayout={onScreenLayout}>
       <IOScrollViewWithLargeHeader
         actions={{
           primary: {
