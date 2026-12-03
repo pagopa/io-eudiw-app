@@ -133,6 +133,7 @@ const PidIssuancePreview = () => {
             <View>
               <CredentialPreviewClaimsList
                 claims={parsedClaims}
+                isPid
                 isPreview={true}
               />
             </View>

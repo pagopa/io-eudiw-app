@@ -131,6 +131,7 @@ export const ItwPresentationClaimsSection = ({
               clipboardSuccessMessage={t('clipboard.copyFeedback')}
               credentialStatus={credentialStatus}
               hidden={valuesHidden}
+              isPid={credential.credentialType === wellKnownCredential.PID}
               isPreview={false}
               showLabel={t('buttons.show')}
             />
