@@ -383,6 +383,11 @@
           "organizationName": "Nome Organizzazione",
           "countryCode": "Codice Nazione"
         }
+      },
+      "expireDateInfo": {
+        "title": "Cosa significa?",
+        "body": "È la data di scadenza del portafoglio IT-Wallet. In prossimità di questa data riceverai istruzioni in app per confermare la tua identità e mantenere la funzionalità attiva.",
+        "primaryAction": "Ho capito"
       }
     }
   },

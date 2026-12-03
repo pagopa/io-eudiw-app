@@ -27,9 +27,13 @@ const REQUIREMENT_PATTERNS: Record<HsmPasswordRequirement, RegExp> = {
   uppercase: /[A-Z]/
 };
 
-export const HSM_PASSWORD_REQUIREMENTS = Object.keys(
-  REQUIREMENT_PATTERNS
-) as readonly HsmPasswordRequirement[];
+// Order in which the requirements are shown to the user
+export const HSM_PASSWORD_REQUIREMENTS: readonly HsmPasswordRequirement[] = [
+  'uppercase',
+  'lowercase',
+  'digit',
+  'special'
+];
 
 /**
  * Checks which character class requirements of the NSSAM PIN policy a password satisfies.

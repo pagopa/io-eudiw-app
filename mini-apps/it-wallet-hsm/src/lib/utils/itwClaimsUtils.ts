@@ -39,6 +39,10 @@ export enum WellKnownClaim {
    * Claim used to display the attachments of a credential (currently used for the European Health Insurance Card)
    */
   content = 'content',
+  /**
+   * Claim used by the PID to store its expiry date, see `expiry_date`
+   */
+  date_of_expiry = 'date_of_expiry',
   document_number = 'document_number',
   /**
    * Claim that contains the driving privilege within the new nested structure
@@ -102,8 +106,10 @@ export enum WellKnownClaim {
 export const getCredentialExpireDate = (
   credential: ParsedCredential
 ): Date | undefined => {
-  // A credential could contain its expiration date in `expiry_date`
-  const expireDate = credential[WellKnownClaim.expiry_date];
+  // A credential could contain its expiration date in `expiry_date` or, as the PID, in `date_of_expiry`
+  const expireDate =
+    credential[WellKnownClaim.expiry_date] ??
+    credential[WellKnownClaim.date_of_expiry];
 
   if (!expireDate?.value) {
     return undefined;

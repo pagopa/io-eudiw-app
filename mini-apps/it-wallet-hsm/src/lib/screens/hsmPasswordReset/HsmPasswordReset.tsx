@@ -22,12 +22,21 @@ import {
 } from '@pagopa/io-app-design-system';
 import { CommonActions } from '@react-navigation/native';
 import { StackScreenProps } from '@react-navigation/stack';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Keyboard,
+  LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View
+} from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 
 import { HsmPasswordField } from '../../components/HsmPasswordField';
 import { HsmPasswordRequirements } from '../../components/HsmPasswordRequirements';
+import { KeyboardAvoidingScreen } from '../../components/KeyboardAvoidingScreen';
 import { useForgotHsmPasswordBottomSheet } from '../../hooks/useForgotHsmPasswordBottomSheet';
 import { changeHsmPasswordThunk } from '../../middleware/hsmPasswordReset';
 import { MainNavigatorParamsList } from '../../navigation/main/MainStackNavigator';
@@ -144,13 +153,69 @@ const CopyHsmPasswordButton = ({
 };
 
 /**
+ * Props shared by the screen password fields: the current attempt message and the reveal action.
+ */
+const useHsmPasswordFieldsProps = () => {
+  const { t } = useTranslation('hsm');
+  const remainingAttempts = useAppSelector(selectHsmPasswordRemainingAttempts);
+  const attempt = t('presentation.hsmPassword.attempt', {
+    attempt: HSM_PASSWORD_MAX_ATTEMPTS - remainingAttempts + 1,
+    maxAttempts: HSM_PASSWORD_MAX_ATTEMPTS
+  });
+
+  const revealAction = {
+    hideAccessibilityLabel: t('presentation.hsmPassword.hide'),
+    revealAccessibilityLabel: t('presentation.hsmPassword.reveal'),
+    type: 'reveal'
+  } as const;
+  return { attempt, revealAction };
+};
+
+/**
+ * The ScrollView doesn't scroll to the focused input, thus this scrolls a section into view when it's focused and when the keyboard is shown.
+ * @param isFocused - Whether the section contains the focused input
+ * @returns The ScrollView ref and the layout handlers of the content (direct child of the ScrollView) and of the section (direct child of the content)
+ */
+const useScrollToSectionOnFocus = (isFocused: boolean) => {
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const contentY = useRef(0);
+  const sectionY = useRef(0);
+
+  useEffect(() => {
+    if (!isFocused) {
+      return;
+    }
+    const scrollToSection = () =>
+      scrollRef.current?.scrollTo({
+        animated: true,
+        y: contentY.current + sectionY.current
+      });
+    scrollToSection();
+    const subscription = Keyboard.addListener(
+      'keyboardDidShow',
+      scrollToSection
+    );
+    return () => subscription.remove();
+  }, [isFocused, scrollRef]);
+
+  return {
+    onContentLayout: (e: LayoutChangeEvent) => {
+      contentY.current = e.nativeEvent.layout.y;
+    },
+    onSectionLayout: (e: LayoutChangeEvent) => {
+      sectionY.current = e.nativeEvent.layout.y;
+    },
+    scrollRef
+  };
+};
+
+/**
  * Screen which changes the IT-Wallet password, asking the user for the current password and the new one.
  * The Remote WSCD verifies the current password only along with the new one, thus both are asked at once.
  */
 const HsmPasswordReset = ({ navigation }: Props) => {
   const { t } = useTranslation(['hsm', 'common']);
   const dispatch = useAppDispatch();
-  const remainingAttempts = useAppSelector(selectHsmPasswordRemainingAttempts);
   const newHsmPasswordRef = useRef<TextInput>(null);
   const [currentHsmPassword, setCurrentHsmPassword] = useState('');
   const [newHsmPassword, setNewHsmPassword] = useState('');
@@ -159,6 +224,9 @@ const HsmPasswordReset = ({ navigation }: Props) => {
   const [isWrongHsmPassword, setIsWrongHsmPassword] = useState(false);
   const [isSameHsmPassword, setIsSameHsmPassword] = useState(false);
   const [isChanging, setIsChanging] = useState(false);
+  const { attempt, revealAction } = useHsmPasswordFieldsProps();
+  const { onContentLayout, onSectionLayout, scrollRef } =
+    useScrollToSectionOnFocus(focusedField === 'new');
 
   const canContinue =
     currentHsmPassword.length > 0 && isValidHsmPassword(newHsmPassword);
@@ -231,117 +299,113 @@ const HsmPasswordReset = ({ navigation }: Props) => {
     }
   };
 
-  const attempt = t('presentation.hsmPassword.attempt', {
-    attempt: HSM_PASSWORD_MAX_ATTEMPTS - remainingAttempts + 1,
-    maxAttempts: HSM_PASSWORD_MAX_ATTEMPTS
-  });
-
-  const revealAction = {
-    hideAccessibilityLabel: t('presentation.hsmPassword.hide'),
-    revealAccessibilityLabel: t('presentation.hsmPassword.reveal'),
-    type: 'reveal'
-  } as const;
-
   return (
-    <IOScrollViewWithLargeHeader
-      actions={{
-        primary: {
-          disabled: !canContinue,
-          label: t('hsmPasswordReset.primaryAction'),
-          loading: isChanging,
-          onPress: () => void changeHsmPassword()
-        },
-        type: 'SingleButton'
-      }}
-      title={{ label: t('hsmPasswordReset.title') }}
-    >
-      <ContentWrapper>
-        <VSpacer size={8} />
-        <H6>{t('hsmPasswordReset.currentHsmPassword.title')}</H6>
-        <VSpacer size={8} />
-        <Body>
-          {t('hsmPasswordReset.currentHsmPassword.description', {
-            minLength: HSM_PASSWORD_MIN_LENGTH
-          })}
-        </Body>
-        <VSpacer size={16} />
-        <HsmPasswordField
-          accessibilityLabel={t(
-            'hsmPasswordReset.currentHsmPassword.inputLabel'
-          )}
-          bottomMessage={
-            isWrongHsmPassword
-              ? t('hsmPasswordReset.currentHsmPassword.wrongHsmPassword', {
-                  attempt,
-                  interpolation: { escapeValue: false }
-                })
-              : attempt
-          }
-          hasLockIcon={false}
-          isEditing={!isChanging}
-          isError={isWrongHsmPassword}
-          isHighlighted={focusedField === 'current'}
-          onBlur={() => setFocusedField(undefined)}
-          onChangeText={hsmPassword => {
-            setCurrentHsmPassword(hsmPassword);
-            setIsWrongHsmPassword(false);
-            setIsSameHsmPassword(false);
-          }}
-          onFocus={() => setFocusedField('current')}
-          onSubmitEditing={() => newHsmPasswordRef.current?.focus()}
-          placeholder={t('hsmPasswordReset.currentHsmPassword.inputLabel')}
-          returnKeyType="next"
-          rightAction={revealAction}
-          submitBehavior="submit"
-          value={currentHsmPassword}
-        />
-        <VSpacer size={24} />
-        <View style={styles.forgotHsmPassword}>
-          <IOButton
-            label={t('presentation.hsmPassword.forgot')}
-            onPress={forgotHsmPasswordBottomSheet.present}
-            variant="link"
+    <KeyboardAvoidingScreen>
+      <IOScrollViewWithLargeHeader
+        actions={{
+          primary: {
+            disabled: !canContinue,
+            label: t('hsmPasswordReset.primaryAction'),
+            loading: isChanging,
+            onPress: () => void changeHsmPassword()
+          },
+          type: 'SingleButton'
+        }}
+        animatedRef={scrollRef}
+        title={{ label: t('hsmPasswordReset.title') }}
+      >
+        <ContentWrapper onLayout={onContentLayout}>
+          <VSpacer size={8} />
+          <H6>{t('hsmPasswordReset.currentHsmPassword.title')}</H6>
+          <VSpacer size={8} />
+          <Body>
+            {t('hsmPasswordReset.currentHsmPassword.description', {
+              minLength: HSM_PASSWORD_MIN_LENGTH
+            })}
+          </Body>
+          <VSpacer size={16} />
+          <HsmPasswordField
+            accessibilityLabel={t(
+              'hsmPasswordReset.currentHsmPassword.inputLabel'
+            )}
+            bottomMessage={
+              isWrongHsmPassword
+                ? t('hsmPasswordReset.currentHsmPassword.wrongHsmPassword', {
+                    attempt,
+                    interpolation: { escapeValue: false }
+                  })
+                : attempt
+            }
+            hasLockIcon={false}
+            isEditing={!isChanging}
+            isError={isWrongHsmPassword}
+            isHighlighted={focusedField === 'current'}
+            onBlur={() => setFocusedField(undefined)}
+            onChangeText={hsmPassword => {
+              setCurrentHsmPassword(hsmPassword);
+              setIsWrongHsmPassword(false);
+              setIsSameHsmPassword(false);
+            }}
+            onFocus={() => setFocusedField('current')}
+            onSubmitEditing={() => newHsmPasswordRef.current?.focus()}
+            placeholder={t('hsmPasswordReset.currentHsmPassword.inputLabel')}
+            returnKeyType="next"
+            rightAction={revealAction}
+            submitBehavior="submit"
+            value={currentHsmPassword}
           />
-        </View>
-        <VSpacer size={24} />
-        <Divider />
-        <VSpacer size={24} />
-        <H6>{t('hsmPasswordReset.newHsmPassword.title')}</H6>
-        <VSpacer size={16} />
-        <HsmPasswordField
-          accessibilityLabel={t('hsmPasswordReset.newHsmPassword.inputLabel')}
-          bottomMessage={
-            isSameHsmPassword
-              ? t('hsmPasswordReset.newHsmPassword.sameHsmPassword')
-              : undefined
-          }
-          hasLockIcon={focusedField === 'new'}
-          inputRef={newHsmPasswordRef}
-          isEditing={!isChanging}
-          isError={isSameHsmPassword}
-          isHighlighted={focusedField === 'new'}
-          onBlur={() => setFocusedField(undefined)}
-          onChangeText={hsmPassword => {
-            setNewHsmPassword(hsmPassword);
-            setIsSameHsmPassword(false);
-          }}
-          onFocus={() => setFocusedField('new')}
-          placeholder={t('hsmPasswordReset.newHsmPassword.inputLabel')}
-          rightAction={revealAction}
-          value={newHsmPassword}
-        />
-        {focusedField === 'new' && (
-          <HsmPasswordRequirements hsmPassword={newHsmPassword} />
-        )}
-        <VSpacer size={24} />
-        <CopyHsmPasswordButton
-          disabled={newHsmPassword.length === 0 || isSameHsmPassword}
-          onPress={copyNewHsmPassword}
-        />
-      </ContentWrapper>
-      {forgotHsmPasswordBottomSheet.bottomSheet}
-      {copyReminderBottomSheet.bottomSheet}
-    </IOScrollViewWithLargeHeader>
+          <VSpacer size={24} />
+          <View style={styles.forgotHsmPassword}>
+            <IOButton
+              label={t('presentation.hsmPassword.forgot')}
+              onPress={forgotHsmPasswordBottomSheet.present}
+              variant="link"
+            />
+          </View>
+          <VSpacer size={24} />
+          <Divider />
+          <VSpacer size={24} />
+          <View onLayout={onSectionLayout}>
+            <H6>{t('hsmPasswordReset.newHsmPassword.title')}</H6>
+            <VSpacer size={16} />
+            <HsmPasswordField
+              accessibilityLabel={t(
+                'hsmPasswordReset.newHsmPassword.inputLabel'
+              )}
+              bottomMessage={
+                isSameHsmPassword
+                  ? t('hsmPasswordReset.newHsmPassword.sameHsmPassword')
+                  : undefined
+              }
+              hasLockIcon={focusedField === 'new'}
+              inputRef={newHsmPasswordRef}
+              isEditing={!isChanging}
+              isError={isSameHsmPassword}
+              isHighlighted={focusedField === 'new'}
+              onBlur={() => setFocusedField(undefined)}
+              onChangeText={hsmPassword => {
+                setNewHsmPassword(hsmPassword);
+                setIsSameHsmPassword(false);
+              }}
+              onFocus={() => setFocusedField('new')}
+              placeholder={t('hsmPasswordReset.newHsmPassword.inputLabel')}
+              rightAction={revealAction}
+              value={newHsmPassword}
+            />
+            {focusedField === 'new' && (
+              <HsmPasswordRequirements hsmPassword={newHsmPassword} />
+            )}
+            <VSpacer size={24} />
+            <CopyHsmPasswordButton
+              disabled={newHsmPassword.length === 0 || isSameHsmPassword}
+              onPress={copyNewHsmPassword}
+            />
+          </View>
+        </ContentWrapper>
+        {forgotHsmPasswordBottomSheet.bottomSheet}
+        {copyReminderBottomSheet.bottomSheet}
+      </IOScrollViewWithLargeHeader>
+    </KeyboardAvoidingScreen>
   );
 };
 

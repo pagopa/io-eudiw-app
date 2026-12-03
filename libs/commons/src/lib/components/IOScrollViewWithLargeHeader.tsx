@@ -24,6 +24,7 @@ type LargeHeaderTitleProps = {
 
 type Props = WithTestID<{
   actions?: ComponentProps<typeof IOScrollView>['actions'];
+  animatedRef?: ComponentProps<typeof IOScrollView>['animatedRef'];
   children?: React.ReactNode;
   description?: BodyProps[] | string;
   excludeEndContentMargin?: boolean;
@@ -40,6 +41,7 @@ export const IOScrollViewWithLargeHeader = forwardRef<View, Props>(
   (
     {
       actions,
+      animatedRef,
       children,
       description,
       excludeEndContentMargin,
@@ -61,6 +63,7 @@ export const IOScrollViewWithLargeHeader = forwardRef<View, Props>(
     return (
       <IOScrollView
         actions={actions}
+        animatedRef={animatedRef}
         excludeEndContentMargin={excludeEndContentMargin}
         includeContentMargins={false}
         snapOffset={titleHeight}

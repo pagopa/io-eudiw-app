@@ -8,9 +8,10 @@ import {
   useIONewTypeface,
   useIOTheme
 } from '@pagopa/io-app-design-system';
-import { Ref, useState } from 'react';
+import { RefObject, useRef, useState } from 'react';
 import {
   Platform,
+  Pressable,
   StyleSheet,
   TextInput,
   TextInputProps,
@@ -33,7 +34,7 @@ type Props = Pick<
    * Shows the lock icon on the left, defaults to true
    */
   hasLockIcon?: boolean;
-  inputRef?: Ref<TextInput>;
+  inputRef?: RefObject<null | TextInput>;
   isEditing: boolean;
   /**
    * Shows the field and the bottom message in the error state
@@ -105,6 +106,9 @@ export const HsmPasswordField = ({
   const theme = useIOTheme();
   const { newTypefaceEnabled } = useIONewTypeface();
   const [isRevealed, setIsRevealed] = useState(false);
+  const localInputRef = useRef<TextInput>(null);
+  const textInputRef = inputRef ?? localInputRef;
+
   const isFocused = useSharedValue(false);
   const hasValue = value.length > 0;
 
@@ -152,7 +156,13 @@ export const HsmPasswordField = ({
 
   return (
     <View>
-      <View style={[styles.container, borderStyle]}>
+      {/* The input is only as tall as the value, thus the whole field focuses it */}
+      <Pressable
+        accessible={false}
+        disabled={!isEditing}
+        onPress={() => textInputRef.current?.focus()}
+        style={[styles.container, borderStyle]}
+      >
         {hasLockIcon && (
           <Icon color={theme['icon-decorative']} name="locked" size={24} />
         )}
@@ -192,7 +202,7 @@ export const HsmPasswordField = ({
               onFocus?.();
             }}
             onSubmitEditing={onSubmitEditing}
-            ref={inputRef}
+            ref={textInputRef}
             returnKeyType={returnKeyType}
             secureTextEntry={rightAction.type === 'reveal' && !isRevealed}
             selectionColor={IOColors[theme['interactiveElem-default']]}
@@ -226,7 +236,7 @@ export const HsmPasswordField = ({
           onRevealPress={() => setIsRevealed(revealed => !revealed)}
           rightAction={rightAction}
         />
-      </View>
+      </Pressable>
       {bottomMessage && (
         <BodySmall
           color={isError ? theme.errorText : theme['textBody-tertiary']}
