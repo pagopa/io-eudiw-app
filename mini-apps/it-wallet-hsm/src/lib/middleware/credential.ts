@@ -61,6 +61,7 @@ import {
   WIA_KEYTAG
 } from '../utils/crypto';
 import { serializeErrorOrUnknown } from '../utils/errors';
+import { getHsmCrypto } from '../utils/hsmCrypto';
 import { enrichPresentationDetails } from '../utils/itwClaimsUtils';
 import { getInvalidCredentials } from '../utils/itwCredentialStatusUtils';
 import { CredentialsVault } from '../utils/itwCredentialVault';
@@ -70,7 +71,6 @@ import {
   StoredCredentialMetadata
 } from '../utils/itwTypesUtils';
 import {
-  createRemoteSignerFor,
   getHsmPasswordRemainingAttempts,
   isRemoteKeyLockedError
 } from '../utils/remoteCrypto';
@@ -147,7 +147,7 @@ const authorizePidPresentation = async <T>(
     dispatch(setCredentialIssuancePostAuthStep('hsmPasswordRequired'));
     const [{ payload }] = await hsmPasswordAction;
     dispatch(setCredentialIssuancePostAuthStep('authorizing'));
-    const signer = createRemoteSignerFor(
+    const signer = getHsmCrypto(listenerApi).createRemoteSignerFor(
       pid.remoteKey,
       async () => payload.hsmPassword,
       sessionId
@@ -354,7 +354,12 @@ const obtainCredentialListener: AppListenerWithAction<
     // Using only the PID credential
     const credentialsSdJwt: [Signer, string][] =
       pid.format === 'dc+sd-jwt' && pidEncoded
-        ? [[createCredentialSigner(pid, sessionId), pidEncoded]]
+        ? [
+            [
+              createCredentialSigner(pid, sessionId, getHsmCrypto(listenerApi)),
+              pidEncoded
+            ]
+          ]
         : [];
 
     const evaluatedDcqlQuery =

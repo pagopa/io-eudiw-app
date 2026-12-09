@@ -4,7 +4,7 @@ import {
 } from '@io-eudiw-app/preferences';
 import { isAnyOf } from '@reduxjs/toolkit';
 
-import { removeCredential } from '../store/credentials';
+import { removeCredential, resetCredentials } from '../store/credentials';
 import { resetLifecycle } from '../store/lifecycle';
 import { wellKnownCredential } from '../utils/credentials';
 import { CredentialsVault } from '../utils/itwCredentialVault';
@@ -15,7 +15,7 @@ import { AppStartListening } from './types';
  *
  * - On `removeCredential` the matching encoded credential is deleted from
  *   the vault so secure storage stays in sync with the Redux metadata.
- * - On `resetLifecycle`, `preferencesReset` and
+ * - On `resetCredentials`, `resetLifecycle`, `preferencesReset` and
  *   `preferencesSetIsFirstStartupFalse` the vault is wiped along with
  *   the Redux slice.
  *
@@ -50,6 +50,7 @@ export const addCredentialVaultListeners = (
       }
     },
     matcher: isAnyOf(
+      resetCredentials,
       resetLifecycle,
       preferencesReset,
       preferencesSetIsFirstStartupFalse

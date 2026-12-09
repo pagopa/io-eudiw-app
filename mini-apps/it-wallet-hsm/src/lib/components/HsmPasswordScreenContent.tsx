@@ -17,10 +17,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { useForgotHsmPasswordBottomSheet } from '../hooks/useForgotHsmPasswordBottomSheet';
 import { useAppSelector } from '../store';
-import {
-  HSM_PASSWORD_MAX_ATTEMPTS,
-  selectHsmPasswordRemainingAttempts
-} from '../store/instance';
+import { selectHsmPasswordRemainingAttempts } from '../store/instance';
+import { HSM_PASSWORD_MAX_ATTEMPTS } from '../utils/remoteCrypto';
 import { HsmPasswordField } from './HsmPasswordField';
 
 type HsmPasswordScreenContentProps = {
@@ -50,7 +48,11 @@ export const HsmPasswordScreenContent = ({
   onSubmit
 }: HsmPasswordScreenContentProps) => {
   const { t } = useTranslation(['hsm', 'common']);
-  const remainingAttempts = useAppSelector(selectHsmPasswordRemainingAttempts);
+  // A lock is not an attempt, thus the last one is shown until the locked screen replaces this one
+  const remainingAttempts = Math.max(
+    useAppSelector(selectHsmPasswordRemainingAttempts),
+    1
+  );
   const [hsmPassword, setHsmPassword] = useState('');
 
   const [attemptsOfHsmPassword, setAttemptsOfHsmPassword] =

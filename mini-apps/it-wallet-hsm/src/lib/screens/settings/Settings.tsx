@@ -28,6 +28,10 @@ import MAIN_ROUTES from '../../navigation/main/routes';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { itwCredentialsPidSelector } from '../../store/credentials';
 import {
+  selectIsLocalCryptoEnabled,
+  setLocalCryptoEnabled
+} from '../../store/debug';
+import {
   resetRemoteKeyLock,
   selectIsRemoteKeyLocked,
   setRemoteKeyLocked
@@ -57,6 +61,7 @@ const Settings = () => {
   const isDebugModeEnabled = useAppSelector(selectIsDebugModeEnabled);
   const pid = useAppSelector(itwCredentialsPidSelector);
   const isRemoteKeyLocked = useAppSelector(selectIsRemoteKeyLocked);
+  const isLocalCryptoEnabled = useAppSelector(selectIsLocalCryptoEnabled);
   const idResetTap = useRef<ReturnType<typeof setInterval> | undefined>(
     undefined
   );
@@ -203,6 +208,20 @@ const Settings = () => {
             }
             testID="debugModeSwitch"
             value={isDebugModeEnabled}
+          />
+        )}
+        {isDebugModeEnabled && (
+          <ListItemSwitch
+            description={t('hsm:settings.debug.localCrypto.description')}
+            label={t('hsm:settings.debug.localCrypto.title')}
+            onSwitchValueChange={enabled => {
+              // Keys of one implementation can't be used by the other, thus the wallet is reset
+              dispatch(setLocalCryptoEnabled(enabled));
+              dispatch(resetLifecycle());
+              toast.success(t('common:generics.success'));
+            }}
+            testID="localCryptoSwitch"
+            value={isLocalCryptoEnabled}
           />
         )}
       </ContentWrapper>
