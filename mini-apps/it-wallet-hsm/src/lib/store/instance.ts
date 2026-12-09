@@ -8,6 +8,7 @@ import * as Crypto from 'expo-crypto';
 import { PersistConfig, persistReducer } from 'redux-persist';
 
 import { WalletCombinedRootState } from '.';
+import { HSM_PASSWORD_MAX_ATTEMPTS } from '../utils/remoteCrypto';
 import { resetLifecycle } from './lifecycle';
 
 /* State type definition for the instance slice
@@ -21,9 +22,6 @@ type InstanceSlice = {
   lockedKeyTag?: string;
   sessionId: string;
 };
-
-/** The attempts to enter the IT-Wallet password allowed by the Wallet Provider. */
-export const HSM_PASSWORD_MAX_ATTEMPTS = 3;
 
 // Initial state for the instance slice
 const initialState: InstanceSlice = {

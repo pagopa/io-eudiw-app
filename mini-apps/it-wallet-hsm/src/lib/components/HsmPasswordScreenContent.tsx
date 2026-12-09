@@ -17,10 +17,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { useForgotHsmPasswordBottomSheet } from '../hooks/useForgotHsmPasswordBottomSheet';
 import { useAppSelector } from '../store';
-import {
-  HSM_PASSWORD_MAX_ATTEMPTS,
-  selectHsmPasswordRemainingAttempts
-} from '../store/instance';
+import { selectHsmPasswordRemainingAttempts } from '../store/instance';
+import { HSM_PASSWORD_MAX_ATTEMPTS } from '../utils/remoteCrypto';
 import { HsmPasswordField } from './HsmPasswordField';
 
 type HsmPasswordScreenContentProps = {

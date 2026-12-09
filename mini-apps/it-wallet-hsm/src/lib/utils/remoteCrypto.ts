@@ -14,6 +14,9 @@ const SHA256_DIGEST_INFO_PREFIX = '3031300d060960864801650304020105000420';
 /** Size in bytes of a P-256 coordinate and of the `r` and `s` values of an ES256 signature. */
 const P256_SIZE = 32;
 
+/** The attempts to enter the IT-Wallet password allowed by the Wallet Provider. */
+export const HSM_PASSWORD_MAX_ATTEMPTS = 3;
+
 /**
  * A key pair enrolled on the Remote WSCD. It is serializable and can be persisted along with the credential it is bound to.
  */

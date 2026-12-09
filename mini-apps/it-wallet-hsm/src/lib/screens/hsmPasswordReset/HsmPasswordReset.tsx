@@ -42,14 +42,12 @@ import { changeHsmPasswordThunk } from '../../middleware/hsmPasswordReset';
 import { MainNavigatorParamsList } from '../../navigation/main/MainStackNavigator';
 import MAIN_ROUTES from '../../navigation/main/routes';
 import { useAppDispatch, useAppSelector } from '../../store';
-import {
-  HSM_PASSWORD_MAX_ATTEMPTS,
-  selectHsmPasswordRemainingAttempts
-} from '../../store/instance';
+import { selectHsmPasswordRemainingAttempts } from '../../store/instance';
 import {
   HSM_PASSWORD_MIN_LENGTH,
   isValidHsmPassword
 } from '../../utils/hsmPassword';
+import { HSM_PASSWORD_MAX_ATTEMPTS } from '../../utils/remoteCrypto';
 
 type FocusedField = 'current' | 'new';
 
