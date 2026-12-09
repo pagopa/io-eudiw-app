@@ -40,11 +40,11 @@ import {
 } from '../utils/credentials';
 import { createCredentialSigner } from '../utils/crypto';
 import { serializeErrorOrUnknown } from '../utils/errors';
+import { getHsmCrypto } from '../utils/hsmCrypto';
 import { enrichPresentationDetails } from '../utils/itwClaimsUtils';
 import { getInvalidCredentials } from '../utils/itwCredentialStatusUtils';
 import { CredentialsVault } from '../utils/itwCredentialVault';
 import {
-  createRemoteSignerFor,
   getHsmPasswordRemainingAttempts,
   isRemoteKeyLockedError,
   type RemoteKey
@@ -128,7 +128,7 @@ const authorizePresentations = async (
           return remoteKey
             ? {
                 ...c,
-                signer: createRemoteSignerFor(
+                signer: getHsmCrypto(listenerApi).createRemoteSignerFor(
                   remoteKey,
                   async () => hsmPassword,
                   sessionId
@@ -283,7 +283,11 @@ const presentationListener: AppListenerWithAction<
             if (!encoded) {
               return null;
             }
-            const signer = createCredentialSigner(c, sessionId);
+            const signer = createCredentialSigner(
+              c,
+              sessionId,
+              getHsmCrypto(listenerApi)
+            );
             if (c.remoteKey) {
               remoteKeys.set(signer, c.remoteKey);
             }

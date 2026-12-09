@@ -104,6 +104,8 @@ const credentialsSlice = createSlice({
         );
       }
     },
+    // Wipes every credential, e.g. when the wallet instance they belong to is replaced. The vault is cleared by a listener.
+    resetCredentials: () => initialState,
     setCredentialRemoteKey: (
       state,
       action: PayloadAction<{ credentialType: string; remoteKey: RemoteKey }>
@@ -147,6 +149,7 @@ export const {
   disablePidInfoBanner,
   itwSetClaimValuesHidden,
   removeCredential,
+  resetCredentials,
   setCredentialRemoteKey
 } = credentialsSlice.actions;
 

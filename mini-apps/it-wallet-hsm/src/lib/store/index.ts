@@ -13,6 +13,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { attestationReducer } from './attestation';
 import { credentialIssuanceStatusReducer } from './credentialIssuance';
 import { credentialsReducer } from './credentials';
+import { debugReducer } from './debug';
 import { instanceReducer } from './instance';
 import { lifecycleReducer } from './lifecycle';
 import { pidIssuanceStatusReducer } from './pidIssuance';
@@ -26,6 +27,7 @@ export const walletRootReducer = combineReducers({
   attestation: attestationReducer,
   credentialIssuanceStatus: credentialIssuanceStatusReducer,
   credentials: credentialsReducer,
+  debug: debugReducer,
   instance: instanceReducer,
   lifecycle: lifecycleReducer,
   pidIssuanceStatus: pidIssuanceStatusReducer,

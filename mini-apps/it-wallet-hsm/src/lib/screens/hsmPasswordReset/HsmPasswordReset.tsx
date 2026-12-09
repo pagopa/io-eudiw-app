@@ -157,7 +157,11 @@ const CopyHsmPasswordButton = ({
  */
 const useHsmPasswordFieldsProps = () => {
   const { t } = useTranslation('hsm');
-  const remainingAttempts = useAppSelector(selectHsmPasswordRemainingAttempts);
+  // A lock is not an attempt, thus the last one is shown until the locked screen replaces this one
+  const remainingAttempts = Math.max(
+    useAppSelector(selectHsmPasswordRemainingAttempts),
+    1
+  );
   const attempt = t('presentation.hsmPassword.attempt', {
     attempt: HSM_PASSWORD_MAX_ATTEMPTS - remainingAttempts + 1,
     maxAttempts: HSM_PASSWORD_MAX_ATTEMPTS

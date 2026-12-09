@@ -121,13 +121,22 @@ export const selectIsRemoteKeyLocked = (state: WalletCombinedRootState) =>
   state.hsm.instance.lockedKeyTag !== undefined;
 
 /**
+ * Whether a wallet instance is locked, thus all its Remote WSCD keys are unusable.
+ * @param instanceKeyTag - The keytag of the wallet instance
+ * @returns a selector which returns true if the wallet instance is locked
+ */
+export const selectIsWalletInstanceLocked =
+  (instanceKeyTag: string | undefined) => (state: WalletCombinedRootState) =>
+    state.hsm.instance.lockedKeyTag !== undefined &&
+    state.hsm.instance.lockedKeyTag === instanceKeyTag;
+
+/**
  * Whether the current wallet instance is locked, thus a new one must be created to enroll new Remote WSCD keys.
  * @param state - The root state
  * @returns true if the current wallet instance is locked
  */
 export const selectIsInstanceLocked = (state: WalletCombinedRootState) =>
-  state.hsm.instance.lockedKeyTag !== undefined &&
-  state.hsm.instance.lockedKeyTag === state.hsm.instance.keyTag;
+  selectIsWalletInstanceLocked(state.hsm.instance.keyTag)(state);
 
 /**
  * Selects the attempts left to enter the IT-Wallet password.

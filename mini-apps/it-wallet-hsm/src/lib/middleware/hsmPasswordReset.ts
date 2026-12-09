@@ -7,8 +7,8 @@ import {
   setHsmPasswordRemainingAttempts,
   setRemoteKeyLocked
 } from '../store/instance';
+import { getHsmCrypto } from '../utils/hsmCrypto';
 import {
-  changeRemoteKeyPin,
   getHsmPasswordRemainingAttempts,
   isRemoteKeyLockedError
 } from '../utils/remoteCrypto';
@@ -36,7 +36,10 @@ export const changeHsmPasswordThunk = createAppAsyncThunk<
       return rejectWithValue('generic');
     }
     try {
-      const remoteKey = await changeRemoteKeyPin(
+      const remoteKey = await getHsmCrypto({
+        dispatch,
+        getState
+      }).changeRemoteKeyPin(
         pid.remoteKey,
         currentHsmPassword,
         newHsmPassword,

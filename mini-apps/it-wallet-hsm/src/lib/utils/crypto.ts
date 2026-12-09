@@ -3,10 +3,10 @@ import type { LocalKeySigner, Signer } from '@pagopa/io-react-native-wallet';
 import { getPublicKeyFixed, sign } from '@pagopa/io-react-native-crypto';
 import { thumbprint } from '@pagopa/io-react-native-jwt';
 
+import type { HsmCrypto } from './hsmCrypto';
 import type { CredentialKey } from './itwTypesUtils';
 
 import { requestRemotePin } from './pinPrompt';
-import { createRemoteSignerFor } from './remoteCrypto';
 
 /**
  * Constant for the keytag used for the WIA key.
@@ -42,14 +42,16 @@ export const createLocalSignerFor = (keyTag: string): LocalKeySigner => ({
  * Remote keys ask the user for the Remote WSCD PIN when the first signature is needed.
  * @param credentialKey - The key bound to the credential
  * @param xUserId - The user identifier sent as `x-user-id` to the Wallet Provider
+ * @param hsmCrypto - The Remote WSCD implementation
  * @returns the signer
  */
 export const createCredentialSigner = (
   credentialKey: CredentialKey,
-  xUserId: string
+  xUserId: string,
+  hsmCrypto: HsmCrypto
 ): Signer =>
   credentialKey.remoteKey !== undefined
-    ? createRemoteSignerFor(
+    ? hsmCrypto.createRemoteSignerFor(
         credentialKey.remoteKey,
         () => requestRemotePin(),
         xUserId

@@ -19,7 +19,10 @@ import { navigator } from '../navigation/utils';
 import WALLET_ROUTES from '../navigation/wallet/routes';
 import { selectWalletInstanceAttestationAsJwt } from '../store/attestation';
 import { setCredentialIssuancePreAuthRequest } from '../store/credentialIssuance';
-import { addPidWithIdentification } from '../store/credentials';
+import {
+  addPidWithIdentification,
+  resetCredentials
+} from '../store/credentials';
 import {
   resetRemoteKeyLock,
   selectIsInstanceLocked,
@@ -41,7 +44,7 @@ import { WALLET_SPEC_VERSION } from '../utils/constants';
 import { wellKnownCredential } from '../utils/credentials';
 import { createLocalSignerFor, DPOP_KEYTAG, WIA_KEYTAG } from '../utils/crypto';
 import { serializeErrorOrUnknown } from '../utils/errors';
-import { createRemoteSignerFor, enrollRemoteKey } from '../utils/remoteCrypto';
+import { getHsmCrypto } from '../utils/hsmCrypto';
 import {
   getKeyAttestationThunk,
   getWalletInstanceAttestationThunk
@@ -67,8 +70,9 @@ const obtainPidListener: AppListenerWithAction<
       EXPO_PUBLIC_PID_REDIRECT_URI: redirectUri
     } = getEnv();
 
-    // A locked wallet instance can't enroll new Remote WSCD keys, thus a new one is created to obtain the PID again
+    // A locked wallet instance can't enroll new Remote WSCD keys, thus its credentials are wiped and a new instance is created to obtain the PID again
     if (selectIsInstanceLocked(getState())) {
+      dispatch(resetCredentials());
       const keyTag = await createWalletInstance(selectSessionId(getState()));
       dispatch(setInstanceKeyTag(keyTag));
     }
@@ -191,8 +195,9 @@ const obtainPidListener: AppListenerWithAction<
     dispatch(setPidIssuanceStep('issuing'));
 
     // Enroll the credential key on the Remote WSCD and attest it using its Key Enrollment Certificate
-    const remoteKey = await enrollRemoteKey(remotePin, sessionId);
-    const credentialSigner = createRemoteSignerFor(
+    const hsmCrypto = getHsmCrypto(listenerApi);
+    const remoteKey = await hsmCrypto.enrollRemoteKey(remotePin, sessionId);
+    const credentialSigner = hsmCrypto.createRemoteSignerFor(
       remoteKey,
       async () => remotePin,
       sessionId

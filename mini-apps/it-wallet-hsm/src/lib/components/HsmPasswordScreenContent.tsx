@@ -50,7 +50,11 @@ export const HsmPasswordScreenContent = ({
   onSubmit
 }: HsmPasswordScreenContentProps) => {
   const { t } = useTranslation(['hsm', 'common']);
-  const remainingAttempts = useAppSelector(selectHsmPasswordRemainingAttempts);
+  // A lock is not an attempt, thus the last one is shown until the locked screen replaces this one
+  const remainingAttempts = Math.max(
+    useAppSelector(selectHsmPasswordRemainingAttempts),
+    1
+  );
   const [hsmPassword, setHsmPassword] = useState('');
 
   const [attemptsOfHsmPassword, setAttemptsOfHsmPassword] =
