@@ -21,11 +21,6 @@ export const HsmPasswordRequirements = ({ hsmPassword }: Props) => {
 
   return (
     <VStack space={4} style={styles.requirements}>
-      <BodySmall color="grey-700">
-        {t('pidIssuance.hsmPassword.requirements.title', {
-          minLength: HSM_PASSWORD_MIN_LENGTH
-        })}
-      </BodySmall>
       {HSM_PASSWORD_REQUIREMENTS.map(requirement => (
         <HStack key={requirement} space={8} style={styles.requirement}>
           <Icon
@@ -34,7 +29,9 @@ export const HsmPasswordRequirements = ({ hsmPassword }: Props) => {
             size={16}
           />
           <BodySmall color="grey-700">
-            {t(`pidIssuance.hsmPassword.requirements.${requirement}`)}
+            {t(`pidIssuance.hsmPassword.requirements.${requirement}`, {
+              minLength: HSM_PASSWORD_MIN_LENGTH
+            })}
           </BodySmall>
         </HStack>
       ))}

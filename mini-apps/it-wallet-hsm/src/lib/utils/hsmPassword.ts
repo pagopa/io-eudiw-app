@@ -16,19 +16,25 @@ const CHARSETS = {
 
 export type HsmPasswordRequirement =
   | 'digit'
+  | 'length'
   | 'lowercase'
   | 'special'
   | 'uppercase';
 
-const REQUIREMENT_PATTERNS: Record<HsmPasswordRequirement, RegExp> = {
-  digit: /[0-9]/,
-  lowercase: /[a-z]/,
-  special: /[^A-Za-z0-9\s]/,
-  uppercase: /[A-Z]/
+const REQUIREMENT_CHECKS: Record<
+  HsmPasswordRequirement,
+  (hsmPassword: string) => boolean
+> = {
+  digit: p => /[0-9]/.test(p),
+  length: p => p.length >= HSM_PASSWORD_MIN_LENGTH,
+  lowercase: p => /[a-z]/.test(p),
+  special: p => /[^A-Za-z0-9\s]/.test(p),
+  uppercase: p => /[A-Z]/.test(p)
 };
 
 // Order in which the requirements are shown to the user
 export const HSM_PASSWORD_REQUIREMENTS: readonly HsmPasswordRequirement[] = [
+  'length',
   'uppercase',
   'lowercase',
   'digit',
@@ -36,22 +42,22 @@ export const HSM_PASSWORD_REQUIREMENTS: readonly HsmPasswordRequirement[] = [
 ];
 
 /**
- * Checks which character class requirements of the NSSAM PIN policy a password satisfies.
+ * Checks which requirements of the NSSAM PIN policy (minimum length and character classes) a password satisfies.
  */
 export const getHsmPasswordRequirements = (
   hsmPassword: string
 ): Record<HsmPasswordRequirement, boolean> => ({
-  digit: REQUIREMENT_PATTERNS.digit.test(hsmPassword),
-  lowercase: REQUIREMENT_PATTERNS.lowercase.test(hsmPassword),
-  special: REQUIREMENT_PATTERNS.special.test(hsmPassword),
-  uppercase: REQUIREMENT_PATTERNS.uppercase.test(hsmPassword)
+  digit: REQUIREMENT_CHECKS.digit(hsmPassword),
+  length: REQUIREMENT_CHECKS.length(hsmPassword),
+  lowercase: REQUIREMENT_CHECKS.lowercase(hsmPassword),
+  special: REQUIREMENT_CHECKS.special(hsmPassword),
+  uppercase: REQUIREMENT_CHECKS.uppercase(hsmPassword)
 });
 
 /**
  * Checks whether a password satisfies the NSSAM PIN policy: minimum length and all the character classes.
  */
 export const isValidHsmPassword = (hsmPassword: string) =>
-  hsmPassword.length >= HSM_PASSWORD_MIN_LENGTH &&
   Object.values(getHsmPasswordRequirements(hsmPassword)).every(Boolean);
 
 /**
