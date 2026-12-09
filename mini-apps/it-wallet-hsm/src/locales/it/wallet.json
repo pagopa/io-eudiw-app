@@ -520,6 +520,10 @@
         "title": "Rimuovi il blocco dell'HSM",
         "description": "Rimuove il blocco locale dell'HSM"
       },
+      "localCrypto": {
+        "title": "Simula l'HSM",
+        "description": "Usa una chiave locale al posto dell'HSM. Il portafoglio viene resettato"
+      },
       "app": {
         "title": "Resetta l'app",
         "description": "Rimuove tutte le impostazioni e i dati dell'app"

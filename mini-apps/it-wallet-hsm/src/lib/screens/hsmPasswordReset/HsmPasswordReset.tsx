@@ -42,14 +42,12 @@ import { changeHsmPasswordThunk } from '../../middleware/hsmPasswordReset';
 import { MainNavigatorParamsList } from '../../navigation/main/MainStackNavigator';
 import MAIN_ROUTES from '../../navigation/main/routes';
 import { useAppDispatch, useAppSelector } from '../../store';
-import {
-  HSM_PASSWORD_MAX_ATTEMPTS,
-  selectHsmPasswordRemainingAttempts
-} from '../../store/instance';
+import { selectHsmPasswordRemainingAttempts } from '../../store/instance';
 import {
   HSM_PASSWORD_MIN_LENGTH,
   isValidHsmPassword
 } from '../../utils/hsmPassword';
+import { HSM_PASSWORD_MAX_ATTEMPTS } from '../../utils/remoteCrypto';
 
 type FocusedField = 'current' | 'new';
 
@@ -157,7 +155,11 @@ const CopyHsmPasswordButton = ({
  */
 const useHsmPasswordFieldsProps = () => {
   const { t } = useTranslation('hsm');
-  const remainingAttempts = useAppSelector(selectHsmPasswordRemainingAttempts);
+  // A lock is not an attempt, thus the last one is shown until the locked screen replaces this one
+  const remainingAttempts = Math.max(
+    useAppSelector(selectHsmPasswordRemainingAttempts),
+    1
+  );
   const attempt = t('presentation.hsmPassword.attempt', {
     attempt: HSM_PASSWORD_MAX_ATTEMPTS - remainingAttempts + 1,
     maxAttempts: HSM_PASSWORD_MAX_ATTEMPTS
