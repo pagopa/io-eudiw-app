@@ -117,7 +117,7 @@
       "copy": "Copia password",
       "copied": "Password copiata",
       "requirements": {
-        "title": "Deve contenere almeno {{minLength}} caratteri, di cui:",
+        "length": "Almeno {{minLength}} caratteri",
         "uppercase": "una lettera maiuscola",
         "lowercase": "una lettera minuscola",
         "digit": "un numero",
