@@ -29,9 +29,10 @@ describe('isValidHsmPassword', () => {
 });
 
 describe('getHsmPasswordRequirements', () => {
-  it('reports each satisfied character class', () => {
+  it('reports each satisfied requirement', () => {
     expect(getHsmPasswordRequirements('Parola-')).toEqual({
       digit: false,
+      length: true,
       lowercase: true,
       special: true,
       uppercase: true
