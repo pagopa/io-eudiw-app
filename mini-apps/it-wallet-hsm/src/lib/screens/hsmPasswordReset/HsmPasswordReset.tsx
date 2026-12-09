@@ -1,17 +1,14 @@
 import {
   clipboardSetStringWithFeedback,
-  IOMarkdown,
   IOScrollViewWithLargeHeader,
   useDisableGestureNavigation,
   useHardwareBackButton,
-  useHeaderSecondLevel,
-  useIOBottomSheetModal
+  useHeaderSecondLevel
 } from '@io-eudiw-app/commons';
 import {
   Body,
   ContentWrapper,
   Divider,
-  FooterActions,
   H6,
   Icon,
   IOButton,
@@ -37,6 +34,7 @@ import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { HsmPasswordField } from '../../components/HsmPasswordField';
 import { HsmPasswordRequirements } from '../../components/HsmPasswordRequirements';
 import { KeyboardAvoidingScreen } from '../../components/KeyboardAvoidingScreen';
+import { useCopyHsmPasswordBottomSheet } from '../../hooks/useCopyHsmPasswordBottomSheet';
 import { useForgotHsmPasswordBottomSheet } from '../../hooks/useForgotHsmPasswordBottomSheet';
 import { changeHsmPasswordThunk } from '../../middleware/hsmPasswordReset';
 import { MainNavigatorParamsList } from '../../navigation/main/MainStackNavigator';
@@ -59,55 +57,6 @@ type Props = StackScreenProps<
 type ResultRoute =
   | typeof MAIN_ROUTES.HSM_PASSWORD_RESET.LOCKED
   | typeof MAIN_ROUTES.HSM_PASSWORD_RESET.SUCCESS;
-
-/**
- * Bottom sheet which reminds the user to copy and save the new IT-Wallet password after changing it without copying it.
- * @param onCopy - Copies the new password, leaving the bottom sheet open
- * @param onDismiss - Called when the bottom sheet is dismissed in any way, as the password has already been changed
- */
-const useCopyReminderBottomSheet = (
-  onCopy: () => void,
-  onDismiss: () => void
-) => {
-  const { t } = useTranslation(['hsm', 'common']);
-
-  const copyReminderBottomSheet = useIOBottomSheetModal({
-    closeAccessibilityLabel: t('common:buttons.close'),
-    component: (
-      <>
-        <IOMarkdown
-          content={t('hsmPasswordReset.newHsmPassword.bottomSheet.body')}
-        />
-        {/* Leaves room for the two footer actions */}
-        <VSpacer size={48} />
-        <VSpacer size={32} />
-      </>
-    ),
-    footer: (
-      <FooterActions
-        actions={{
-          primary: {
-            label: t(
-              'hsmPasswordReset.newHsmPassword.bottomSheet.primaryAction'
-            ),
-            onPress: onCopy
-          },
-          secondary: {
-            label: t(
-              'hsmPasswordReset.newHsmPassword.bottomSheet.secondaryAction'
-            ),
-            onPress: () => copyReminderBottomSheet.dismiss()
-          },
-          type: 'TwoButtons'
-        }}
-      />
-    ),
-    onDismiss,
-    title: t('hsmPasswordReset.newHsmPassword.bottomSheet.title')
-  });
-
-  return copyReminderBottomSheet;
-};
 
 const COPY_HSM_PASSWORD_HIT_SLOP = { bottom: 14, left: 24, right: 24, top: 14 };
 
@@ -270,10 +219,11 @@ const HsmPasswordReset = ({ navigation }: Props) => {
       })
     );
 
-  const copyReminderBottomSheet = useCopyReminderBottomSheet(
-    copyNewHsmPassword,
-    () => showResult(MAIN_ROUTES.HSM_PASSWORD_RESET.SUCCESS)
-  );
+  // The password has already been changed, so any way of dismissing the reminder shows the result
+  const copyReminderBottomSheet = useCopyHsmPasswordBottomSheet({
+    onCopy: copyNewHsmPassword,
+    onDismiss: () => showResult(MAIN_ROUTES.HSM_PASSWORD_RESET.SUCCESS)
+  });
 
   const forgotHsmPasswordBottomSheet = useForgotHsmPasswordBottomSheet();
 

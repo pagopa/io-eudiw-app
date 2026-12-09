@@ -123,12 +123,7 @@
         "digit": "un numero",
         "special": "un carattere speciale"
       },
-      "primaryAction": "Ok, l’ho copiata",
-      "bottomSheet": {
-        "title": "Cosa succede se perdi la password di IT-Wallet",
-        "body": "Se perdi la password, il tuo IT-Wallet potrebbe essere disattivato.\nPer continuare a usare i tuoi documenti, dovrai ripetere l’autenticazione con CIE.",
-        "primaryAction": "Ho capito"
-      }
+      "primaryAction": "Ok, l’ho copiata"
     },
     "preview": {
       "title": "Controlla i tuoi dati",
@@ -603,6 +598,12 @@
       "cancel": "Annulla"
     }
   },
+  "copyHsmPasswordBottomSheet": {
+    "title": "Non dimenticare di copiare e salvare la tua password",
+    "body": "Se perdi la password, non sarà possibile recuperarla. Il tuo IT-Wallet potrebbe essere disattivato e per continuare a usare i tuoi documenti dovrai ripetere l’autenticazione con CIE e ottenere una nuova password.",
+    "primaryAction": "Copia password",
+    "secondaryAction": "Continua"
+  },
   "hsmPasswordReset": {
     "title": "Modifica la password di IT-Wallet",
     "currentHsmPassword": {
@@ -616,13 +617,7 @@
       "inputLabel": "Nuova password",
       "sameHsmPassword": "Le password non possono coincidere",
       "copy": "Copia password",
-      "copied": "Nuova password copiata",
-      "bottomSheet": {
-        "title": "Non dimenticare di copiare e salvare la tua password",
-        "body": "Copia e salva la password in un luogo sicuro. Se la perdi, il tuo IT-Wallet potrebbe essere disattivato e per continuare a usare i tuoi documenti, dovrai ripetere l’autenticazione con CIE.",
-        "primaryAction": "Copia nuova password",
-        "secondaryAction": "Continua"
-      }
+      "copied": "Nuova password copiata"
     },
     "primaryAction": "Continua",
     "success": {

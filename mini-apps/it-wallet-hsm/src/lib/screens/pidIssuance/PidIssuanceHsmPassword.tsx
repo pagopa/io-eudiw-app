@@ -1,14 +1,11 @@
 import {
   clipboardSetStringWithFeedback,
-  IOMarkdown,
   IOScrollViewWithLargeHeader,
-  useHeaderSecondLevel,
-  useIOBottomSheetModal
+  useHeaderSecondLevel
 } from '@io-eudiw-app/commons';
 import {
   ButtonText,
   ContentWrapper,
-  FooterActions,
   Icon,
   useIOTheme,
   VSpacer
@@ -20,6 +17,7 @@ import { Pressable, StyleSheet, TextInput } from 'react-native';
 
 import { HsmPasswordField } from '../../components/HsmPasswordField';
 import { HsmPasswordRequirements } from '../../components/HsmPasswordRequirements';
+import { useCopyHsmPasswordBottomSheet } from '../../hooks/useCopyHsmPasswordBottomSheet';
 import { WalletNavigatorParamsList } from '../../navigation/wallet/WalletNavigator';
 import { useAppDispatch } from '../../store';
 import { setPidIssuanceHsmPassword } from '../../store/pidIssuance';
@@ -40,6 +38,7 @@ type Props = StackScreenProps<
 const PidIssuanceHsmPassword = ({ navigation }: Props) => {
   const { t } = useTranslation(['hsm', 'common']);
   const [hsmPassword, setHsmPassword] = useState(generateHsmPassword);
+  const [copiedHsmPassword, setCopiedHsmPassword] = useState<string>();
   const [isEditing, setIsEditing] = useState(false);
   const theme = useIOTheme();
   const dispatch = useAppDispatch();
@@ -60,30 +59,22 @@ const PidIssuanceHsmPassword = ({ navigation }: Props) => {
     }
   };
 
-  const lostHsmPasswordBottomSheet = useIOBottomSheetModal({
-    closeAccessibilityLabel: t('common:buttons.close'),
-    component: (
-      <>
-        <IOMarkdown content={t('pidIssuance.hsmPassword.bottomSheet.body')} />
-        <VSpacer size={32} />
-      </>
-    ),
-    footer: (
-      <FooterActions
-        actions={{
-          primary: {
-            label: t('pidIssuance.hsmPassword.bottomSheet.primaryAction'),
-            onPress: () => {
-              lostHsmPasswordBottomSheet.dismiss();
-              dispatch(setPidIssuanceHsmPassword({ hsmPassword }));
-              navigation.replace('PID_ISSUANCE_PREVIEW');
-            }
-          },
-          type: 'SingleButton'
-        }}
-      />
-    ),
-    title: t('pidIssuance.hsmPassword.bottomSheet.title')
+  const copyHsmPassword = () => {
+    setCopiedHsmPassword(hsmPassword);
+    void clipboardSetStringWithFeedback(
+      hsmPassword,
+      t('pidIssuance.hsmPassword.copied')
+    );
+  };
+
+  const confirmHsmPassword = () => {
+    dispatch(setPidIssuanceHsmPassword({ hsmPassword }));
+    navigation.replace('PID_ISSUANCE_PREVIEW');
+  };
+
+  const lostHsmPasswordBottomSheet = useCopyHsmPasswordBottomSheet({
+    onContinue: confirmHsmPassword,
+    onCopy: copyHsmPassword
   });
 
   return (
@@ -95,7 +86,12 @@ const PidIssuanceHsmPassword = ({ navigation }: Props) => {
           onPress: () => {
             inputRef.current?.blur();
             setIsEditing(false);
-            lostHsmPasswordBottomSheet.present();
+            // The reminder is needed only if the current password has not been copied
+            if (copiedHsmPassword === hsmPassword) {
+              confirmHsmPassword();
+            } else {
+              lostHsmPasswordBottomSheet.present();
+            }
           }
         },
         type: 'SingleButton'
@@ -123,12 +119,7 @@ const PidIssuanceHsmPassword = ({ navigation }: Props) => {
           accessibilityLabel={t('pidIssuance.hsmPassword.copy')}
           accessibilityRole="button"
           hitSlop={14}
-          onPress={() =>
-            clipboardSetStringWithFeedback(
-              hsmPassword,
-              t('pidIssuance.hsmPassword.copied')
-            )
-          }
+          onPress={copyHsmPassword}
           style={({ pressed }) => [styles.copy, pressed && styles.pressed]}
         >
           <Icon
