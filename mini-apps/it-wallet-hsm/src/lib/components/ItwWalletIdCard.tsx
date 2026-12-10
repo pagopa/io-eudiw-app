@@ -32,6 +32,7 @@ export const ItwWalletIdCard = ({ isStacked }: { isStacked: boolean }) => {
       cardProps={{
         credentialStatus: isRemoteKeyLocked ? 'unknown' : pidStatus,
         credentialType: wellKnownCredential.PID,
+        isDisabled: isRemoteKeyLocked,
         onPress: handlePress
       }}
       isStacked={isStacked}

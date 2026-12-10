@@ -1,5 +1,5 @@
 import { FocusAwareStatusBar } from '@io-eudiw-app/commons';
-import { Body, H2, Tag } from '@pagopa/io-app-design-system';
+import { Body, H2, IOColors, Tag } from '@pagopa/io-app-design-system';
 import { Size, Image as SkiaImage } from '@shopify/react-native-skia';
 import Color from 'color';
 import { memo, useMemo } from 'react';
@@ -7,7 +7,9 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import CertifiedEudiWalletLogo from '../../../assets/img/brand/certified_eudi_wallet.svg';
+import CertifiedEudiWalletDisabledLogo from '../../../assets/img/brand/certified_eudi_wallet_disabled.svg';
 import ItwAvatar from '../../../assets/img/brand/itw_avatar.svg';
+import ItwAvatarDisabled from '../../../assets/img/brand/itw_avatar_disabled.svg';
 import { useItwDisplayCredentialStatus } from '../../hooks/useItwDisplayCredentialStatus';
 import { useAppSelector } from '../../store';
 import { itwCredentialsPidStatusSelector } from '../../store/credentials';
@@ -23,6 +25,7 @@ import {
 import { ISSUER_MOCK_NAME } from '../../utils/itwMocksUtils';
 import { StoredCredentialMetadata } from '../../utils/itwTypesUtils';
 import { useCredentialCardConfig } from '../credential/ItwCredentialCard/config';
+import { getDisabledColor } from '../credential/ItwCredentialCard/DisabledVeil';
 import { ItwCredentialDetailCard } from '../ItwCredentialDetailCard';
 
 // Ring of EU stars with its size and offset from the bottom-right corner of the heade
@@ -86,8 +89,15 @@ const ItwPresentationDetailsHeader = ({
   const credentialName = getCredentialNameFromType(credential.credentialType);
 
   const isLight = useMemo(() => Color(color).isLight(), [color]);
+  // The detail card greys out only its background, so the content must be greyed out as well
+  const getContentColor = (c: IOColors) =>
+    isRemoteKeyLocked ? { color: getDisabledColor(IOColors[c]) } : undefined;
 
   if (credential.credentialType === wellKnownCredential.PID) {
+    const PidLogo = isRemoteKeyLocked
+      ? CertifiedEudiWalletDisabledLogo
+      : CertifiedEudiWalletLogo;
+
     return (
       <>
         <FocusAwareStatusBar backgroundColor={color} barStyle="dark-content" />
@@ -99,10 +109,16 @@ const ItwPresentationDetailsHeader = ({
           style={styles.pidCard}
         >
           <View style={styles.pidContent}>
-            <H2 color="blueItalia-500" style={styles.pidTitle}>
+            <H2
+              color="blueItalia-500"
+              style={{
+                ...styles.pidTitle,
+                ...getContentColor('blueItalia-500')
+              }}
+            >
               {t('presentation.credentialDetails.pidTitle')}
             </H2>
-            <CertifiedEudiWalletLogo
+            <PidLogo
               accessibilityLabel="Certified EUDI Wallet"
               height={24}
               width={93}
@@ -118,42 +134,50 @@ const ItwPresentationDetailsHeader = ({
         </ItwCredentialDetailCard>
       </>
     );
-  }
+  } else {
+    const Avatar = isRemoteKeyLocked ? ItwAvatarDisabled : ItwAvatar;
+    const contentColor: IOColors = isLight ? 'blueItalia-850' : 'white';
 
-  return (
-    <>
-      <FocusAwareStatusBar
-        backgroundColor={color}
-        barStyle={isLight ? 'dark-content' : 'light-content'}
-      />
-      <ItwCredentialDetailCard
-        credentialStatus={displayStatus}
-        credentialType={credential.credentialType}
-        isDisabled={isRemoteKeyLocked}
-      >
-        <ItwAvatar height={48} width={48} />
-        <H2
-          color={isLight ? 'blueItalia-850' : 'white'}
-          style={styles.nameText}
+    return (
+      <>
+        <FocusAwareStatusBar
+          backgroundColor={color}
+          barStyle={isLight ? 'dark-content' : 'light-content'}
+        />
+        <ItwCredentialDetailCard
+          credentialStatus={displayStatus}
+          credentialType={credential.credentialType}
+          isDisabled={isRemoteKeyLocked}
         >
-          {credentialName}
-        </H2>
-        {authSourceName && (
-          <Body
-            color={isLight ? 'blueItalia-850' : 'white'}
-            style={styles.authSourceText}
+          <Avatar height={48} width={48} />
+          <H2
+            color={contentColor}
+            style={{ ...styles.nameText, ...getContentColor(contentColor) }}
           >
-            {authSourceName}
-          </Body>
-        )}
-        {capabilities.showStatusTag && statusTagProps && !isRemoteKeyLocked && (
-          <View style={{ marginTop: 16 }}>
-            <Tag forceLightMode {...statusTagProps} />
-          </View>
-        )}
-      </ItwCredentialDetailCard>
-    </>
-  );
+            {credentialName}
+          </H2>
+          {authSourceName && (
+            <Body
+              color={contentColor}
+              style={{
+                ...styles.authSourceText,
+                ...getContentColor(contentColor)
+              }}
+            >
+              {authSourceName}
+            </Body>
+          )}
+          {capabilities.showStatusTag &&
+            statusTagProps &&
+            !isRemoteKeyLocked && (
+              <View style={{ marginTop: 16 }}>
+                <Tag forceLightMode {...statusTagProps} />
+              </View>
+            )}
+        </ItwCredentialDetailCard>
+      </>
+    );
+  }
 };
 
 const styles = StyleSheet.create({

@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import CertifiedEudiWalletLogo from '../../../../assets/img/brand/certified_eudi_wallet.svg';
+import CertifiedEudiWalletDisabledLogo from '../../../../assets/img/brand/certified_eudi_wallet_disabled.svg';
 import { useItwDisplayCredentialStatus } from '../../../hooks/useItwDisplayCredentialStatus';
 import { useAppSelector } from '../../../store';
 import { ItwCredentialStatus } from '../../../types';
@@ -25,6 +26,7 @@ import {
 import { BrandedBorder } from './BrandedBorder';
 import { CardBackground } from './CardBackground';
 import { useCredentialCardConfig } from './config';
+import { getDisabledColor } from './DisabledVeil';
 import { ValidInBadge } from './ValidInBadge';
 
 const CARD_BORDER_RADIUS = 8;
@@ -40,10 +42,35 @@ export type ItwCredentialCardProps = {
    * visual representation and styling of the card.
    */
   credentialType: string;
+  /**
+   * Whether the card is greyed out, e.g. when the credential cannot be used
+   * until the identity is confirmed again
+   */
+  isDisabled?: boolean;
 };
 
+const useDisabledAppearance = (
+  titleColor: string,
+  veilColor: string,
+  isDisabled: boolean
+) =>
+  useMemo(
+    () =>
+      isDisabled
+        ? {
+            Logo: CertifiedEudiWalletDisabledLogo,
+            titleColor: getDisabledColor(titleColor, veilColor)
+          }
+        : { Logo: CertifiedEudiWalletLogo, titleColor },
+    [isDisabled, titleColor, veilColor]
+  );
+
 export const ItwCredentialCard = memo(
-  ({ credentialStatus = 'valid', credentialType }: ItwCredentialCardProps) => {
+  ({
+    credentialStatus = 'valid',
+    credentialType,
+    isDisabled = false
+  }: ItwCredentialCardProps) => {
     const { t } = useTranslation('hsm');
     const typefacePreference = useAppSelector(selectFontPreference);
     const { theme, themeType } = useIOThemeContext();
@@ -64,6 +91,12 @@ export const ItwCredentialCard = memo(
 
     const appBackgroundColor = IOColors[theme['appBackground-primary']];
     const isPid = credentialType === wellKnownCredential.PID;
+    const veilColor = themeType === 'light' ? IOColors.white : IOColors.black;
+    const { Logo, titleColor } = useDisabledAppearance(
+      cardConfig.titleColor,
+      veilColor,
+      isDisabled
+    );
 
     return (
       <View
@@ -74,7 +107,10 @@ export const ItwCredentialCard = memo(
         ]}
       >
         <View style={styles.cardContainer}>
-          <CardBackground {...cardConfig} />
+          <CardBackground
+            {...cardConfig}
+            disabledVeilColor={isDisabled ? veilColor : undefined}
+          />
           <View style={styles.header}>
             <HStack space={16}>
               <IOText
@@ -87,7 +123,7 @@ export const ItwCredentialCard = memo(
                 maxFontSizeMultiplier={1.25}
                 size={isPid ? 20 : 16}
                 style={{
-                  color: cardConfig.titleColor,
+                  color: titleColor,
                   flex: 1,
                   flexShrink: 1,
                   letterSpacing: 0.25
@@ -114,7 +150,7 @@ export const ItwCredentialCard = memo(
           </View>
           {isPid && (
             <View style={styles.certifiedLogo}>
-              <CertifiedEudiWalletLogo
+              <Logo
                 accessibilityLabel="Certified EUDI Wallet"
                 height={24}
                 width={93}
@@ -122,15 +158,12 @@ export const ItwCredentialCard = memo(
             </View>
           )}
 
-          {!isValid && (
+          {!isValid && !isDisabled && (
             <View
               style={[
                 StyleSheet.absoluteFill,
                 styles.statusOverlay,
-                {
-                  backgroundColor:
-                    themeType === 'light' ? IOColors.white : IOColors.black
-                }
+                { backgroundColor: veilColor }
               ]}
             />
           )}
