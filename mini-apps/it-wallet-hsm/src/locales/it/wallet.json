@@ -42,20 +42,20 @@
         "title": "Il meglio dei tuoi documenti digitali, in Italia e in Europa",
         "features": {
           "1": {
-            "title": "Proteggi le operazioni più importanti",
-            "content": "Sicurezza e privacy garantite dagli standard EUDI Wallet"
-          },
-          "2": {
-            "title": "Servizi digitali a un tocco di distanza",
-            "content": "Accedi ai servizi pubblici e privati in Italia e in tutta l'Unione Europea"
-          },
-          "3": {
             "title": "La tua identità digitale europea",
             "content": "Mostra e conferma la tua identità con il telefono, anche in Europa"
           },
-          "4": {
+          "2": {
             "title": "Patente digitale senza confini",
             "content": "La tua Patente di guida è ora valida anche in tutti i Paesi della UE"
+          },
+          "3": {
+            "title": "Servizi digitali a un tocco di distanza",
+            "content": "Accedi ai servizi pubblici e privati in Italia e in tutta l'Unione Europea"
+          },
+          "4": {
+            "title": "Proteggi le operazioni più importanti",
+            "content": "Sicurezza e privacy garantite dagli standard EUDI Wallet"
           }
         },
         "tos": "Premendo **Continua** dichiari di aver letto e compreso l’Informativa Privacy e i Termini e Condizioni d’uso.",
@@ -74,13 +74,13 @@
   "identification": {
     "modeSelection": {
       "section": {
-        "issuance": "Abilita IT-Wallet per l’Europa"
+        "issuance": "Attiva IT-Wallet"
       },
       "title": {
         "issuance": "Conferma la tua identità"
       },
       "description": {
-        "issuance": "È un passaggio di sicurezza necessario per abilitare la tua identità digitale e i documenti all’uso in Europa."
+        "issuance": "È un passaggio di sicurezza necessario per abilitare la tua identità digitale e i documenti all’uso in Italia e in Europa."
       },
       "mode": {
         "cieId": {
@@ -101,8 +101,8 @@
     "loading": "Attendi qualche secondo",
     "hsmPasswordIntro": {
       "section": "Ci siamo quasi!",
-      "title": "Stai per ottenere la password di IT-Wallet",
-      "description": "Ti sarà richiesta solo per condividere i dati del tuo IT-Wallet con servizi europei e per operazioni ad alta sicurezza, come aprire un conto bancario o firmare documenti.",
+      "title": "Stai per creare la tua password di IT-Wallet",
+      "description": "La password viene generata in automatico: ti servirà solo per condividere i dati del tuo IT-Wallet con servizi europei e per operazioni ad alta sicurezza, come aprire un conto bancario o firmare documenti.",
       "whyCta": "Come mai?",
       "bottomSheet": {
         "title": "A cosa serve la password di IT-Wallet?",
@@ -123,7 +123,7 @@
         "digit": "un numero",
         "special": "un carattere speciale"
       },
-      "primaryAction": "Ok, l’ho copiata"
+      "primaryAction": "Ok, l’ho salvata"
     },
     "preview": {
       "title": "Controlla i tuoi dati",
@@ -132,7 +132,7 @@
       "somethingWrong": "Qualcosa non torna?"
     },
     "result": {
-      "title": "Il tuo portafoglio IT-Wallet è pronto!",
+      "title": "Hai attivato IT-Wallet!",
       "primaryAction": "Vai al Portafoglio"
     },
     "failure": {
@@ -194,7 +194,7 @@
         "deactivateItWallet": "Disattiva IT-Wallet",
         "hideClaimValues": "Nascondi gli attributi del documento",
         "pariPurchases": "Dettaglio acquisti",
-        "newHsmPassword": "Ottieni una nuova password",
+        "newHsmPassword": "Modifica password",
         "discoverItWallet": "Scopri di più su IT-Wallet"
       },
       "dialogs": {
@@ -331,7 +331,7 @@
     },
     "remoteKeyLocked": {
       "title": "Hai inserito una password errata troppe volte",
-      "subtitle": "Per continuare a usare il tuo portafoglio IT-Wallet devi confermare la tua identità e ottenere una nuova password.",
+      "subtitle": "Per continuare a usare il tuo portafoglio IT-Wallet devi confermare la tua identità e creare una nuova password.",
       "primaryAction": "Conferma identità",
       "secondaryAction": "Esci",
       "alert": {
@@ -389,7 +389,7 @@
   "home": {
     "screen": {
       "emptyMessage": "La tua Patente di guida, la tua Tessera Sanitaria e altri documenti digitali appariranno qui!",
-      "cta": "Aggiungi un documento"
+      "cta": "Attiva IT-Wallet"
     }
   },
   "credentialIssuance": {
