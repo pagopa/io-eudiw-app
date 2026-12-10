@@ -321,7 +321,7 @@
       "primaryAction": "Continua",
       "bottomSheet": {
         "title": "Hai dimenticato la password?",
-        "body": "Hai ottenuto la password quando hai attivato IT-Wallet: è composta da almeno {{minLength}} caratteri, tra cui una lettera maiuscola, una lettera minuscola, un numero e un carattere speciale.\nSe hai dimenticato la password, devi ripetere il processo di conferma identità e ottenerne una nuova.",
+        "body": "La password è composta da sei caratteri, tra cui una lettera maiuscola, una lettera minuscola, almeno un numero e almeno un carattere speciale. Se hai dimenticato la password, devi ripetere il processo di conferma identità e crearne una nuova.",
         "primaryAction": "Conferma identità"
       }
     },
@@ -608,7 +608,7 @@
     "title": "Modifica la password di IT-Wallet",
     "currentHsmPassword": {
       "title": "Inserisci la password attuale",
-      "description": "La password è composta da almeno {{minLength}} caratteri, tra cui una lettera maiuscola, una lettera minuscola, almeno un numero e almeno un carattere speciale.",
+      "description": "La password è composta da sei caratteri, tra cui una lettera maiuscola, una lettera minuscola, almeno un numero e almeno un carattere speciale.",
       "inputLabel": "Password attuale",
       "wrongHsmPassword": "Password errata. {{attempt}}"
     },
