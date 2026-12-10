@@ -241,7 +241,7 @@ export const HsmPasswordField = ({
         <BodySmall
           color={isError ? theme.errorText : theme['textBody-tertiary']}
           style={styles.bottomMessage}
-          weight="Regular"
+          weight={isError ? 'Semibold' : 'Regular'}
         >
           {bottomMessage}
         </BodySmall>

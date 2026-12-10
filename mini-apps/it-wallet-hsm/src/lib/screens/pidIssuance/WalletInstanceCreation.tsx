@@ -33,10 +33,10 @@ import { resetInstanceCreation } from '../../store/pidIssuance';
 import { selectInstanceStatus } from '../../store/selectors/pidIssuance';
 
 const features = [
-  { Image: SecurityImage, key: '1' },
-  { Image: ServicesImage, key: '2' },
-  { Image: IdentityImage, key: '3' },
-  { Image: DrivingLicenseImage, key: '4' }
+  { Image: IdentityImage, key: '1' },
+  { Image: DrivingLicenseImage, key: '2' },
+  { Image: ServicesImage, key: '3' },
+  { Image: SecurityImage, key: '4' }
 ] as const;
 
 type CreateInstancePromise = ReturnType<ReturnType<typeof createInstanceThunk>>;
