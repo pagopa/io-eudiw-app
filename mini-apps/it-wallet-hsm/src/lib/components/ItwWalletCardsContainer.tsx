@@ -22,7 +22,8 @@ export const ItwWalletCardsContainer = () => {
       isRemoteKeyLocked
         ? walletCards.map(card => ({
             ...card,
-            credentialStatus: 'unknown' as const
+            credentialStatus: 'unknown' as const,
+            isDisabled: true
           }))
         : walletCards,
     [isRemoteKeyLocked, walletCards]
