@@ -1,4 +1,4 @@
-import { IOColors, IOVisualCostants } from '@pagopa/io-app-design-system';
+import { IOVisualCostants } from '@pagopa/io-app-design-system';
 import { Canvas, Rect, Size } from '@shopify/react-native-skia';
 import { PropsWithChildren, ReactNode } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
@@ -12,6 +12,7 @@ import {
   SkiaCardPatternOverlay
 } from './credential/ItwCredentialCard/CardOverlay';
 import { useCredentialCardConfig } from './credential/ItwCredentialCard/config';
+import { DisabledVeil } from './credential/ItwCredentialCard/DisabledVeil';
 import { SkiaGradientBackground } from './credential/ItwCredentialCard/GradientBackground';
 import { ItwBrandedSkiaBorder } from './ItwBrandedSkiaBorder';
 
@@ -19,7 +20,8 @@ type ItwCredentialDetailCardProps = PropsWithChildren<{
   credentialStatus?: ItwCredentialStatus;
   credentialType: string;
   /**
-   * Whether the card is greyed out, e.g. when the credential cannot be used until the identity is confirmed again
+   * Whether the card is greyed out, e.g. when the credential cannot be used until the identity is confirmed again.
+   * Only the background is greyed out: children are expected to use colors from `getDisabledColor`
    */
   isDisabled?: boolean;
   /**
@@ -82,32 +84,18 @@ export const ItwCredentialDetailCard = ({
             </>
           )}
           {renderOverlay?.(size)}
-
-          {!isDisabled && (
-            <ItwBrandedSkiaBorder
-              cornerRadius={CARD_BORDER_RADIUS}
-              height={size.height}
-              variant={borderVariantByStatus[credentialStatus]}
-              width={size.width}
-            />
-          )}
+          {isDisabled && <DisabledVeil {...size} />}
+          <ItwBrandedSkiaBorder
+            cornerRadius={CARD_BORDER_RADIUS}
+            height={size.height}
+            variant={
+              isDisabled ? 'error' : borderVariantByStatus[credentialStatus]
+            }
+            width={size.width}
+          />
         </Canvas>
       )}
       <View style={styles.content}>{children}</View>
-      {isDisabled && size && (
-        <>
-          {/* The veil greys out both the background and the content, while the border stays on top of it */}
-          <View pointerEvents="none" style={styles.disabledOverlay} />
-          <Canvas pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <ItwBrandedSkiaBorder
-              cornerRadius={CARD_BORDER_RADIUS}
-              height={size.height}
-              variant="error"
-              width={size.width}
-            />
-          </Canvas>
-        </>
-      )}
     </View>
   );
 };
@@ -124,10 +112,5 @@ const styles = StyleSheet.create({
   content: {
     alignItems: 'center',
     paddingHorizontal: 16
-  },
-  disabledOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: IOColors.white,
-    opacity: 0.7
   }
 });
