@@ -1,11 +1,5 @@
-import {
-  OperationResultScreenContent,
-  usePreventScreenCapture
-} from '@io-eudiw-app/commons';
-import {
-  selectIsDebugModeEnabled,
-  useDebugInfo
-} from '@io-eudiw-app/debug-info';
+import { OperationResultScreenContent } from '@io-eudiw-app/commons';
+import { useDebugInfo } from '@io-eudiw-app/debug-info';
 import {
   Alert,
   ContentWrapper,
@@ -120,7 +114,6 @@ const ItwPresentationCredentialDetail = ({
 }: ItwPresentationCredentialDetailProps) => {
   const navigation =
     useNavigation<StackNavigationProp<MainNavigatorParamsList>>();
-  const isDebugEnabled = useAppSelector(selectIsDebugModeEnabled);
   // While the Remote WSCD key is locked every credential is greyed out until the identity is confirmed again
   const isLocked = useAppSelector(selectIsRemoteKeyLocked);
   const status = getCredentialStatus(credential);
@@ -130,8 +123,6 @@ const ItwPresentationCredentialDetail = ({
   const { t } = useTranslation(['hsm', 'common']);
 
   useDebugInfo(credential);
-
-  usePreventScreenCapture(isDebugEnabled);
 
   const hasSkeumorphicCard = credentialsWithSkeumorphicCard.includes(
     credential.credentialType

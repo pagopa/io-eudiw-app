@@ -1,11 +1,5 @@
-import {
-  OperationResultScreenContent,
-  usePreventScreenCapture
-} from '@io-eudiw-app/commons';
-import {
-  selectIsDebugModeEnabled,
-  useDebugInfo
-} from '@io-eudiw-app/debug-info';
+import { OperationResultScreenContent } from '@io-eudiw-app/commons';
+import { useDebugInfo } from '@io-eudiw-app/debug-info';
 import {
   ContentWrapper,
   IOButton,
@@ -126,7 +120,6 @@ const ItwPresentationCredentialDetail = ({
 }: ItwPresentationCredentialDetailProps) => {
   const navigation =
     useNavigation<StackNavigationProp<MainNavigatorParamsList>>();
-  const isDebugEnabled = useAppSelector(selectIsDebugModeEnabled);
   const status = getCredentialStatus(credential);
   const displayStatus = useItwDisplayCredentialStatus(status);
   const capabilities = getCredentialCapabilities(credential.credentialType);
@@ -135,8 +128,6 @@ const ItwPresentationCredentialDetail = ({
   const { startQrVerification } = useProximityEngagement();
 
   useDebugInfo(credential);
-
-  usePreventScreenCapture(isDebugEnabled);
 
   const hasSkeumorphicCard = credentialsWithSkeumorphicCard.includes(
     credential.credentialType

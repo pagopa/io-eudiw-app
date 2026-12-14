@@ -1,8 +1,4 @@
-import {
-  useMaxBrightness,
-  usePreventScreenCapture
-} from '@io-eudiw-app/commons';
-import { selectIsDebugModeEnabled } from '@io-eudiw-app/debug-info';
+import { useMaxBrightness } from '@io-eudiw-app/commons';
 import {
   HeaderSecondLevel,
   useIOTheme,
@@ -64,11 +60,9 @@ const ItwPresentationCredentialCardModal = ({ navigation, route }: Props) => {
   const theme = useIOTheme();
   const dispatch = useAppDispatch();
   const valuesHidden = useAppSelector(itwIsClaimValueHiddenSelector);
-  const isDebugEnabled = useAppSelector(selectIsDebugModeEnabled);
   const { t } = useTranslation(['common', 'aptitude']);
   const capabilities = getCredentialCapabilities(credential.credentialType);
 
-  usePreventScreenCapture(isDebugEnabled);
   useMaxBrightness({ useSmoothTransition: true });
 
   useLayoutEffect(() => {
