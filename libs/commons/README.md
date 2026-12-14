@@ -57,7 +57,6 @@ Factory helpers: `setInitial()`, `setLoading(step?)`, `setSuccess(data?)`, `setE
 
 | Hook | Description |
 |---|---|
-| `usePreventScreenCapture()` | Blocks screenshots on sensitive screens |
 | `useBottomSheet()` | Opens and controls a bottom sheet |
 | `useHeaderSecondLevel()` | Configures the second-level navigation header |
 | `useFooterActionsMargin()` | Computes the correct bottom margin for CTA buttons |

@@ -40,7 +40,6 @@
     "expo-font": "~57.0.4",
     "expo-image-picker": "catalog:",
     "expo-local-authentication": "catalog:",
-    "expo-screen-capture": "catalog:",
     "expo-secure-store": "catalog:",
     "expo-splash-screen": "~57.0.9",
     "expo-status-bar": "~57.0.1",

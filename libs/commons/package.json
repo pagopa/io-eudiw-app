@@ -22,7 +22,6 @@
     "expo-brightness": "~57.0.2",
     "expo-clipboard": "catalog:",
     "expo-crypto": "catalog:",
-    "expo-screen-capture": "catalog:",
     "expo-secure-store": "catalog:",
     "expo-web-browser": "catalog:",
     "i18next": "catalog:",
