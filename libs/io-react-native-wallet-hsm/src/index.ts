@@ -20,7 +20,8 @@ import {
   type LocalKeySigner,
   type PublicKey,
   type Signer,
-  type SignerKind
+  type SignerKind,
+  type SignOptions
 } from './utils/crypto';
 import * as Errors from './utils/errors';
 import { fixBase64EncodingOnKey } from './utils/jwk';
@@ -57,7 +58,8 @@ export type {
   LocalKeySigner,
   PublicKey,
   Signer,
-  SignerKind
+  SignerKind,
+  SignOptions
 };
 
 export type * from './api';

@@ -33,7 +33,10 @@ import {
   setCredentialIssuancePostAuthRequest
 } from '../../store/credentialIssuance';
 import { selectIsRemoteKeyLocked } from '../../store/instance';
-import { getCredentialNameByType } from '../../utils/credentials';
+import {
+  getCredentialNameByType,
+  getPresentationDetailType
+} from '../../utils/credentials';
 import { getCredentialNameFromType } from '../../utils/itwCredentialUtils';
 import { ISSUER_MOCK_NAME } from '../../utils/itwMocksUtils';
 
@@ -166,7 +169,7 @@ const CredentialTrust = () => {
   const requiredClaimsByCredential = presentationDetails.map(detail =>
     detail.claimsToDisplay.map(claim => ({
       claim,
-      source: getCredentialNameFromType(detail.vct, '')
+      source: getCredentialNameFromType(getPresentationDetailType(detail), '')
     }))
   );
 

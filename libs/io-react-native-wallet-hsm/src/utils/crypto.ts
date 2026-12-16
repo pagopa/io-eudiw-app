@@ -67,15 +67,34 @@ export interface Signer {
    * Sign a value with the private key.
    * The value is provided as is: any transformation (e.g. hashing) is up to the implementation.
    * @param value The value to sign
-   * @returns The signature: DER encoded for EC keys, base64 for RSA keys.
+   * @param options How the value is encoded and how the signature is represented, see {@link SignOptions}
+   * @returns The base64 signature: for EC keys, DER encoded unless `raw` is requested with {@link SignOptions.format}.
    */
-  sign: (value: string) => Promise<string>;
+  sign: (value: string, options?: SignOptions) => Promise<string>;
 }
 
 /**
  * Where the key of a {@link Signer} lives.
  */
 export type SignerKind = 'LOCAL' | 'REMOTE';
+
+/**
+ * Options of {@link Signer.sign}.
+ */
+export interface SignOptions {
+  /**
+   * How the value to sign is encoded:
+   * - `utf8` (default): the value is a string, such as the JWS signing input, whose UTF-8 bytes are signed;
+   * - `base64`: the value is base64 encoded binary data, such as the ISO 18013-7 DeviceAuthentication of an mdoc, whose decoded bytes are signed.
+   */
+  encoding?: 'base64' | 'utf8';
+  /**
+   * How the signature of an EC key is represented, ignored for RSA keys:
+   * - `der` (default): ASN.1 DER `SEQUENCE { r, s }`;
+   * - `raw`: `r || s`, as used by COSE
+   */
+  format?: 'der' | 'raw';
+}
 
 export const isLocalKeySigner = (s: Signer): s is LocalKeySigner =>
   s.kind === 'LOCAL' && 'keyTag' in s;

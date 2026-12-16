@@ -2,7 +2,11 @@ import { t } from 'i18next';
 
 import { ItwCredentialStatus, ItwJwtCredentialStatus } from '../types';
 import { CredentialType } from './itwMocksUtils';
-import { ParsedDcql } from './itwTypesUtils';
+import {
+  CredentialFormat,
+  ParsedDcql,
+  StoredCredentialMetadata
+} from './itwTypesUtils';
 
 export type CredentialsKeys =
   | 'BONUS_PARI'
@@ -157,10 +161,34 @@ export const getItwDisplayCredentialStatus = (
   return credentialStatus;
 };
 
-// TODO: [SIW-3998] Remove when MDOC remote presentation will be supported
-export const isPresentationDetailSdJwt = <T extends ParsedDcql[number]>(
-  input: T
-): input is Extract<T, { format: 'dc+sd-jwt' }> => input.format === 'dc+sd-jwt';
+/**
+ * Returns the credential type requested by a presentation detail: the VCT of an SD-JWT or the doctype of an mdoc.
+ */
+export const getPresentationDetailType = (
+  detail: Pick<ParsedDcql[number], 'format'> &
+    ({ doctype: string } | { vct: string })
+) => ('vct' in detail ? detail.vct : detail.doctype);
+
+/**
+ * Finds the stored credential matching a presentation detail.
+ * SD-JWT credentials are stored by VCT, while mdoc credentials are stored by the scope of their issuer configuration.
+ */
+export const findStoredCredentialForPresentation = (
+  detail: ParsedDcql[number],
+  credentials: StoredCredentialMetadata[]
+) =>
+  detail.format === 'mso_mdoc'
+    ? credentials.find(
+        c =>
+          c.format === CredentialFormat.MDOC &&
+          Object.values(c.issuerConf.credential_configurations_supported).some(
+            config =>
+              config.format === 'mso_mdoc' &&
+              config.doctype === detail.doctype &&
+              config.scope === c.credentialType
+          )
+      )
+    : credentials.find(c => c.credentialType === detail.vct);
 
 /**
  * Maps a vct name to the corresponding credential type, used in UI contexts

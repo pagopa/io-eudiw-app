@@ -33,6 +33,13 @@ export type DisclosureClaim = {
   source: string;
 };
 /**
+ * Omits the keys from each member of a union, preserving the discriminated union
+ */
+export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+  ? Omit<T, K>
+  : never;
+
+/**
  * Creates a type that can be either T with none of the properties from U, or U with none of the properties from T
  */
 export type Either<T, U> = Only<T, U> | Only<U, T>;
@@ -40,8 +47,8 @@ export type Either<T, U> = Only<T, U> | Only<U, T>;
 /**
  * Presentation details enriched for display. The `signer` is omitted because it is not serializable and must not be put in the store.
  */
-export type EnrichedPresentationDetails = (Omit<
-  Extract<ParsedDcql[number], { format: 'dc+sd-jwt' }>,
+export type EnrichedPresentationDetails = (DistributiveOmit<
+  ParsedDcql[number],
   'signer'
 > & {
   claimsToDisplay: ClaimDisplayFormat[];

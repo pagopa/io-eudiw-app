@@ -1,6 +1,9 @@
 import { differenceInCalendarDays } from 'date-fns';
 
-import { isPresentationDetailSdJwt, wellKnownCredential } from './credentials';
+import {
+  findStoredCredentialForPresentation,
+  wellKnownCredential
+} from './credentials';
 import { getCredentialExpireDate } from './itwClaimsUtils';
 import { validCredentialStatuses } from './itwCredentialUtils';
 import { CredentialType } from './itwMocksUtils';
@@ -93,13 +96,17 @@ export const getInvalidCredentials = (
   credentialsByType: StoredCredentialMetadata[]
 ) =>
   presentationDetails
-    .filter(isPresentationDetailSdJwt) // TODO: [SIW-3998] Support MDOC remote presentation
-    // Retries the type from the VCT map
-    .map(({ vct }) => credentialTypesByVct[vct])
-    // Removes undefined
-    .filter(isDefined)
-    // Retrieve the credential using the type from the previous step
-    .map(type => credentialsByType.find(c => c.credentialType === type))
+    .map(detail => {
+      if (detail.format === 'mso_mdoc') {
+        return findStoredCredentialForPresentation(detail, credentialsByType);
+      }
+      // Retries the type from the VCT map
+      const type = credentialTypesByVct[detail.vct];
+      // Retrieve the credential using the type from the previous step
+      return type
+        ? credentialsByType.find(c => c.credentialType === type)
+        : undefined;
+    })
     // Removes undefined
     .filter(isDefined)
     // Removes credential with valid statuses

@@ -31,6 +31,9 @@
   "include": ["**/*.js", "**/*.jsx", "**/*.ts", "**/*.tsx", "**/*.json"],
   "references": [
     {
+      "path": "../../libs/io-react-native-iso18013-hsm/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/io-react-native-wallet-hsm/tsconfig.lib.json"
     },
     {

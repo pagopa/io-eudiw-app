@@ -1,11 +1,14 @@
 import type { LocalKeySigner, Signer } from '@pagopa/io-react-native-wallet';
 
+import { Buffer } from '@craftzdog/react-native-buffer';
+import { SIGNER } from '@io-app-it-wallet/io-react-native-iso18013-hsm';
 import { getPublicKeyFixed, sign } from '@pagopa/io-react-native-crypto';
 import { thumbprint } from '@pagopa/io-react-native-jwt';
 
 import type { HsmCrypto } from './hsmCrypto';
 import type { CredentialKey } from './itwTypesUtils';
 
+import { derSignatureToRaw, formatRawSignature } from './ecdsa';
 import { requestRemotePin } from './pinPrompt';
 
 /**
@@ -34,7 +37,20 @@ export const createLocalSignerFor = (keyTag: string): LocalKeySigner => ({
   },
   keyTag,
   kind: 'LOCAL',
-  sign: (value: string) => sign(value, keyTag)
+  // `io-react-native-crypto` signs only strings, thus binary data is signed by the ISO 18013 signer.
+  // The former returns DER signatures, the latter raw ones: each is converted only when the other representation is requested.
+  sign: async (value, options) => {
+    if (options?.encoding === 'base64') {
+      return formatRawSignature(
+        Buffer.from(await SIGNER.signWithKeyTag(value, keyTag), 'base64'),
+        options.format
+      );
+    }
+    const signature = await sign(value, keyTag);
+    return options?.format === 'raw'
+      ? derSignatureToRaw(Buffer.from(signature, 'base64'))
+      : signature;
+  }
 });
 
 /**

@@ -10,6 +10,9 @@
       "path": "./libs/io-react-native-wallet-hsm"
     },
     {
+      "path": "./libs/io-react-native-iso18013-hsm"
+    },
+    {
       "path": "./apps/main-app"
     },
     {

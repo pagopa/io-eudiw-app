@@ -8,11 +8,10 @@ import {
 } from '@pagopa/io-react-native-wallet';
 import QuickCrypto from 'react-native-quick-crypto';
 
+import { formatRawSignature, P256_SIZE, stripLeadingZeros } from './ecdsa';
+
 /** DER prefix of a SHA-256 DigestInfo, which NSSAM `hashsign` expects before the digest. */
 const SHA256_DIGEST_INFO_PREFIX = '3031300d060960864801650304020105000420';
-
-/** Size in bytes of a P-256 coordinate and of the `r` and `s` values of an ES256 signature. */
-const P256_SIZE = 32;
 
 /** The attempts to enter the IT-Wallet password allowed by the Wallet Provider. */
 export const HSM_PASSWORD_MAX_ATTEMPTS = 3;
@@ -113,10 +112,12 @@ export const createRemoteSignerFor = (
       kid: await thumbprint(remoteKey.publicKey)
     }),
     kind: 'REMOTE',
-    sign: async value => {
+    sign: async (value, options) => {
       const digestInfo = Buffer.concat([
         Buffer.from(SHA256_DIGEST_INFO_PREFIX, 'hex'),
-        QuickCrypto.createHash('sha256').update(value, 'utf8').digest()
+        QuickCrypto.createHash('sha256')
+          .update(value, options?.encoding ?? 'utf8')
+          .digest()
       ]).toString('base64');
 
       const currentPin = await pin();
@@ -130,7 +131,11 @@ export const createRemoteSignerFor = (
           })
       );
 
-      return rawSignatureToDer(Buffer.from(signature, 'base64'));
+      // The HSM returns raw signatures, which are converted only when DER is requested
+      return formatRawSignature(
+        Buffer.from(signature, 'base64'),
+        options?.format
+      );
     }
   };
 };
@@ -336,40 +341,4 @@ const toP256Coordinate = (coordinate: string) => {
     Buffer.alloc(P256_SIZE - value.length),
     value
   ]).toString('base64url');
-};
-
-/**
- * Encodes the raw `r || s` ES256 signature returned by NSSAM as DER, as required by {@link Signer}.
- * @throws if the signature is not an ES256 signature
- */
-const rawSignatureToDer = (signature: Buffer) => {
-  // Also guarantees that every DER length below fits the short form
-  if (signature.length !== 2 * P256_SIZE) {
-    throw new Error('The Remote WSCD signature is not an ES256 signature');
-  }
-  const toDerInteger = (value: Buffer) => {
-    const unsigned = stripLeadingZeros(value);
-    // A leading zero keeps the integer positive when its most significant bit is set
-    const integer =
-      unsigned.readUInt8(0) >= 0x80
-        ? Buffer.concat([Buffer.from([0]), unsigned])
-        : unsigned;
-    return Buffer.concat([Buffer.from([0x02, integer.length]), integer]);
-  };
-  const r = toDerInteger(signature.subarray(0, P256_SIZE));
-  const s = toDerInteger(signature.subarray(P256_SIZE));
-
-  return Buffer.concat([
-    Buffer.from([0x30, r.length + s.length]),
-    r,
-    s
-  ]).toString('base64');
-};
-
-/**
- * Strips the leading zeros of a big-endian integer, keeping at least one byte.
- */
-const stripLeadingZeros = (value: Buffer) => {
-  const firstNonZero = value.findIndex(byte => byte !== 0);
-  return value.subarray(firstNonZero === -1 ? value.length - 1 : firstNonZero);
 };

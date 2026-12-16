@@ -1,5 +1,5 @@
+import { CBOR, COSE } from '@io-app-it-wallet/io-react-native-iso18013-hsm';
 import { type PublicKey as CryptoPublicKey } from '@pagopa/io-react-native-crypto';
-import { CBOR, COSE } from '@pagopa/io-react-native-iso18013';
 import { b64utob64 } from 'jsrsasign';
 
 import { MissingX509CertsError } from '../trust/common/errors';

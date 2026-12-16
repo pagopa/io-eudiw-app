@@ -44,6 +44,8 @@ import { getHsmCrypto } from '../utils/hsmCrypto';
 import { enrichPresentationDetails } from '../utils/itwClaimsUtils';
 import { getInvalidCredentials } from '../utils/itwCredentialStatusUtils';
 import { CredentialsVault } from '../utils/itwCredentialVault';
+import { CredentialFormat } from '../utils/itwTypesUtils';
+import { generateMdocDeviceResponse } from '../utils/mdoc';
 import {
   getHsmPasswordRemainingAttempts,
   isRemoteKeyLockedError,
@@ -173,17 +175,20 @@ const handlePresentationError = (error: unknown, listenerApi: AppListener) => {
   }
   // Handle the case where a credential required by the DCQL query is not in the wallet
   if (error instanceof RemotePresentation.Errors.CredentialsNotFoundError) {
+    // The mdoc doctypes are mapped like the VCTs
+    const getConfigId = (detail: RemotePresentation.Errors.NotFoundDetail) =>
+      getConfigIdByVct(
+        detail.format === 'mso_mdoc'
+          ? detail.doctypeValue
+            ? [detail.doctypeValue]
+            : []
+          : (detail.vctValues ?? [])
+      );
     const firstMissingNonPid = error.details.find(
-      detail =>
-        detail.format !== 'mso_mdoc' &&
-        getConfigIdByVct(detail.vctValues ?? []) !==
-          wellKnownCredentialConfigurationIDs.PID
+      detail => getConfigId(detail) !== wellKnownCredentialConfigurationIDs.PID
     );
     const firstMissing = firstMissingNonPid ?? error.details[0];
-    const configId =
-      firstMissing?.format !== 'mso_mdoc' && firstMissing?.vctValues?.length
-        ? getConfigIdByVct(firstMissing.vctValues)
-        : undefined;
+    const configId = firstMissing ? getConfigId(firstMissing) : undefined;
     if (configId) {
       listenerApi.dispatch(setCredentialNotFound(configId));
     }
@@ -271,30 +276,36 @@ const presentationListener: AppListenerWithAction<
     const remoteKeys = new Map<Signer, RemoteKey>();
 
     /**
-     * Array of tuples containing the credential signer and its raw value.
-     * The encoded SD-JWT is retrieved from the secure vault on demand.
+     * Returns the tuples containing the signer and the raw value of the credentials with the given format.
+     * The encoded credential is retrieved from the secure vault on demand.
      */
-    const credentialsSdJwt: [Signer, string][] = (
-      await Promise.all(
-        credentials
-          .filter(c => c.format === 'dc+sd-jwt')
-          .map(async c => {
-            const encoded = await CredentialsVault.get(c.credentialType);
-            if (!encoded) {
-              return null;
-            }
-            const signer = createCredentialSigner(
-              c,
-              sessionId,
-              getHsmCrypto(listenerApi)
-            );
-            if (c.remoteKey) {
-              remoteKeys.set(signer, c.remoteKey);
-            }
-            return [signer, encoded] as [Signer, string];
-          })
-      )
-    ).filter((x): x is [Signer, string] => x !== null);
+    const getCredentialsForDcql = async (format: CredentialFormat) =>
+      (
+        await Promise.all(
+          credentials
+            .filter(c => c.format === format)
+            .map(async c => {
+              const encoded = await CredentialsVault.get(c.credentialType);
+              if (!encoded) {
+                return null;
+              }
+              const signer = createCredentialSigner(
+                c,
+                sessionId,
+                getHsmCrypto(listenerApi)
+              );
+              if (c.remoteKey) {
+                remoteKeys.set(signer, c.remoteKey);
+              }
+              return [signer, encoded] as [Signer, string];
+            })
+        )
+      ).filter((x): x is [Signer, string] => x !== null);
+
+    const credentialsSdJwt = await getCredentialsForDcql(
+      CredentialFormat.SD_JWT
+    );
+    const credentialsMdoc = await getCredentialsForDcql(CredentialFormat.MDOC);
 
     if (!requestObject.dcql_query) {
       throw new Error('Only DCQL presentations are supported at the moment');
@@ -303,7 +314,8 @@ const presentationListener: AppListenerWithAction<
     const evaluatedDcqlQuery =
       await wallet.RemotePresentation.evaluateDcqlQuery(
         requestObject.dcql_query as DcqlQuery,
-        credentialsSdJwt
+        credentialsSdJwt,
+        credentialsMdoc
       );
 
     // Check whether any of the requested credential is invalid
@@ -361,7 +373,9 @@ const presentationListener: AppListenerWithAction<
         items =>
           wallet.RemotePresentation.prepareRemotePresentations(
             items,
-            requestObject
+            requestObject,
+            undefined,
+            { mdocDeviceResponseGenerator: generateMdocDeviceResponse }
           )
       );
 

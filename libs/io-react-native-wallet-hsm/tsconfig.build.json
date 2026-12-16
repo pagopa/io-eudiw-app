@@ -20,5 +20,10 @@
     "**/__test__/**",
     "**/__fixtures__/**",
     "**/__mocks__/**"
+  ],
+  "references": [
+    {
+      "path": "../io-react-native-iso18013-hsm/tsconfig.lib.json"
+    }
   ]
 }

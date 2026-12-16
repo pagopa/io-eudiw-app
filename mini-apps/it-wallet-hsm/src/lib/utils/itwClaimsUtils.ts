@@ -2,11 +2,12 @@
  * Utility functions for working with credential claims.
  */
 
+import { Mdoc } from '@pagopa/io-react-native-wallet';
 import { differenceInCalendarDays, isValid } from 'date-fns';
 import { t } from 'i18next';
 
 import { claimScheme, parseClaims } from './claims';
-import { isPresentationDetailSdJwt } from './credentials';
+import { findStoredCredentialForPresentation } from './credentials';
 import { ClaimDisplayFormat } from './itwRemotePresentationUtils';
 import {
   ClaimDisplayResult,
@@ -157,12 +158,12 @@ export const enrichPresentationDetails = (
   presentationDetails: ParsedDcql,
   credentialsByType: StoredCredentialMetadata[]
 ): EnrichedPresentationDetails =>
-  presentationDetails.filter(isPresentationDetailSdJwt).map(detail => {
+  presentationDetails.map(detail => {
     const { signer: _signer, ...details } = detail;
-    const credentialType = details.vct;
-    const credential =
-      credentialType &&
-      credentialsByType.find(c => c.credentialType === credentialType);
+    const credential = findStoredCredentialForPresentation(
+      detail,
+      credentialsByType
+    );
 
     // When the credential is not found, it is not available as a `StoredCredential`, so we hide it from the user.
     // The raw credential is still used for the presentation. Currently this only happens for the Wallet Attestation.
@@ -182,9 +183,14 @@ export const enrichPresentationDetails = (
       // Only include claims that are part of the parsed credential
       // This ensures that technical claims like `iat` are not displayed to the user
       claimsToDisplay: details.requiredDisclosures
-        .map(({ name: claimName }) =>
-          parsedClaims.find(({ id }) => id === claimName)
-        )
+        .map(({ name, namespace }) => {
+          // The mdoc claims are parsed with the namespace in the key
+          const claimId =
+            details.format === 'mso_mdoc' && namespace
+              ? Mdoc.getParsedCredentialClaimKey(namespace, name)
+              : name;
+          return parsedClaims.find(({ id }) => id === claimId);
+        })
         .filter(isDefined)
     };
   });
