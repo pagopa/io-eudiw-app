@@ -2,6 +2,7 @@ import { Errors } from '@pagopa/io-react-native-wallet';
 import crypto from 'crypto';
 
 import {
+  changeRemoteKeyPin,
   createRemoteSignerFor,
   enrollRemoteKey,
   type RemoteKey
@@ -146,6 +147,79 @@ beforeEach(() => {
 });
 
 describe('Remote WSCD sessions', () => {
+  it('opens the next session only after the previous operation finishes, even on a network error', async () => {
+    const error = new TypeError('Network request failed');
+    const operation = jest
+      .fn()
+      .mockImplementationOnce(async () => {
+        expect(mockPost.mock.calls.map(([path]) => path)).toEqual([
+          '/auth/token-exchanges',
+          '/remote-wscd/sessions',
+          '/remote-wscd/signatures'
+        ]);
+        throw error;
+      })
+      .mockResolvedValueOnce({ encryptedKey: 'new-key' });
+    mockWalletProvider(operation);
+    const signer = createRemoteSignerFor(remoteKey, async () => 'pin', xUserId);
+
+    const signature = signer.sign('value');
+    const change = changeRemoteKeyPin(remoteKey, 'pin', 'new-pin', xUserId);
+
+    await expect(signature).rejects.toBe(error);
+    await expect(change).resolves.toEqual({
+      ...remoteKey,
+      encryptedKey: 'new-key'
+    });
+  });
+
+  it.each([
+    ['PIN_INCORRECT', 403],
+    ['KEY_LOCKED', 423]
+  ] as const)(
+    'rejects queued signatures with the same %s without contacting the provider',
+    async (code, statusCode) => {
+      const error = new Errors.WalletProviderResponseError({
+        code,
+        message: code,
+        reason: {},
+        statusCode
+      });
+      mockWalletProvider(() => Promise.reject(error));
+      const signer = createRemoteSignerFor(
+        remoteKey,
+        async () => 'pin',
+        xUserId
+      );
+      const other = createRemoteSignerFor(
+        remoteKey,
+        async () => 'pin',
+        xUserId
+      );
+
+      const signatures = [
+        signer.sign('first'),
+        other.sign('second'),
+        signer.sign('third')
+      ];
+      await Promise.all(signatures.map(p => expect(p).rejects.toBe(error)));
+      expect(mockPost.mock.calls.map(([path]) => path)).toEqual([
+        '/auth/token-exchanges',
+        '/remote-wscd/sessions',
+        '/remote-wscd/signatures'
+      ]);
+
+      const raw = Buffer.alloc(64, 1).toString('base64');
+      mockWalletProvider(async () => ({ signature: raw }));
+      const retry = createRemoteSignerFor(
+        remoteKey,
+        async () => 'new-pin',
+        xUserId
+      );
+      await expect(retry.sign('retry', { format: 'raw' })).resolves.toBe(raw);
+    }
+  );
+
   it('cancels the session when it fails before the operation', async () => {
     mockIsSignedByMaster = false;
     mockWalletProvider(enrolledKey({}));
