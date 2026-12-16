@@ -62,9 +62,9 @@ export const createLocalCrypto = ({
       const signer = createLocalSignerFor(remoteKey.encryptedKey);
       return {
         ...signer,
-        sign: async value => {
+        sign: async (value, options) => {
           verifyPin(remoteKey.encryptedKey, await pin());
-          return signer.sign(value);
+          return signer.sign(value, options);
         }
       };
     },

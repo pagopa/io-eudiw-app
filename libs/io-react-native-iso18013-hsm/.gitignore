@@ -1,0 +1,8 @@
+# Native build outputs, generated when the app is built
+android/build/
+android/.gradle/
+android/.cxx/
+android/local.properties
+android/generated/
+ios/build/
+ios/generated/

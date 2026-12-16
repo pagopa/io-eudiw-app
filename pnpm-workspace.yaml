@@ -5,6 +5,7 @@ packages:
   - 'mini-apps/it-wallet-hsm'
   - 'libs/io-react-native-wallet'
   - 'libs/io-react-native-wallet-hsm'
+  - 'libs/io-react-native-iso18013-hsm'
   - 'libs/commons'
   - 'libs/env'
   - 'libs/preferences'

@@ -8,6 +8,7 @@ import {
 } from '../remoteCrypto';
 
 const mockPost = jest.fn();
+const mockDigests: Buffer[] = [];
 let mockIsSignedByMaster = true;
 
 jest.mock('@craftzdog/react-native-buffer', () => ({
@@ -47,7 +48,21 @@ jest.mock('@pagopa/io-react-native-wallet', () => {
 jest.mock('react-native-quick-crypto', () => {
   const nodeCrypto = jest.requireActual('crypto');
   return {
-    createHash: nodeCrypto.createHash,
+    // Records the digests to check the bytes signed by NSSAM, as the requests are encrypted
+    createHash: (algorithm: string) => {
+      const hash = nodeCrypto.createHash(algorithm);
+      return {
+        digest: () => {
+          const digest = hash.digest();
+          mockDigests.push(digest);
+          return digest;
+        },
+        update(data: string, encoding: BufferEncoding) {
+          hash.update(data, encoding);
+          return this;
+        }
+      };
+    },
     // The NSSAM Master private key is not available to sign the test sessions
     createVerify: () => ({
       update() {
@@ -126,6 +141,7 @@ const remoteKey: RemoteKey = {
 
 beforeEach(() => {
   mockPost.mockReset();
+  mockDigests.length = 0;
   mockIsSignedByMaster = true;
 });
 
@@ -256,6 +272,30 @@ describe('createRemoteSignerFor', () => {
     ).toBe(true);
   });
 
+  it('signs the decoded bytes of a base64 value', async () => {
+    const data = Buffer.from([0x84, 0x6a, 0xff, 0x00]);
+    mockWalletProvider(async () => ({
+      signature: Buffer.alloc(64, 0x01).toString('base64')
+    }));
+    const signer = createRemoteSignerFor(remoteKey, async () => 'pin', xUserId);
+
+    await signer.sign(data.toString('base64'), { encoding: 'base64' });
+
+    expect(mockDigests).toContainEqual(
+      crypto.createHash('sha256').update(data).digest()
+    );
+  });
+
+  it('returns the raw signature of the HSM when requested', async () => {
+    const raw = Buffer.alloc(64, 0x01);
+    mockWalletProvider(async () => ({ signature: raw.toString('base64') }));
+    const signer = createRemoteSignerFor(remoteKey, async () => 'pin', xUserId);
+
+    await expect(signer.sign('value', { format: 'raw' })).resolves.toBe(
+      raw.toString('base64')
+    );
+  });
+
   it('rejects a signature that is not ES256', async () => {
     mockWalletProvider(async () => ({
       signature: Buffer.alloc(132, 0x01).toString('base64')
@@ -263,7 +303,7 @@ describe('createRemoteSignerFor', () => {
     const signer = createRemoteSignerFor(remoteKey, async () => 'pin', xUserId);
 
     await expect(signer.sign('value')).rejects.toThrow(
-      'The Remote WSCD signature is not an ES256 signature'
+      'The signature is not an ES256 signature'
     );
   });
 });

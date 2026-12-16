@@ -35,7 +35,10 @@ import {
   setPostDefinitionCancel,
   setPostDefinitionRequest
 } from '../../store/presentation';
-import { wellKnownCredential } from '../../utils/credentials';
+import {
+  getPresentationDetailType,
+  wellKnownCredential
+} from '../../utils/credentials';
 import { groupCredentialsByPurpose } from '../../utils/itwRemotePresentationUtils';
 import { EnrichedPresentationDetails } from '../../utils/itwTypesUtils';
 
@@ -129,7 +132,7 @@ const PresentationPostDefinition = ({ route }: Props) => {
     return (
       <VStack space={24}>
         {visibleCredentials.map((c: EnrichedPresentationDetails[number]) => {
-          const credentialType = c.vct;
+          const credentialType = getPresentationDetailType(c);
 
           return (
             <ItwClaimsSelector

@@ -20,7 +20,7 @@ The following table highlights the relationship between `io-react-native-wallet`
 ```sh
 # Install the required dependencies specified in the peerDependencies of the package.json
 # (CBOR/COSE and X.509 chain validation are used directly by the library)
-yarn install @pagopa/io-react-native-crypto@^1.2.5 @pagopa/io-react-native-iso18013@^0.9.0 @pagopa/io-react-native-jwt@^2.2.5
+yarn install @pagopa/io-react-native-crypto@^1.2.5 @io-app-it-wallet/io-react-native-iso18013-hsm @pagopa/io-react-native-jwt@^2.2.5
 
 # Library
 yarn install @pagopa/io-react-native-wallet
@@ -94,13 +94,22 @@ export interface Signer {
   /**
    * Produce a cryptographic signature for a given value.
    * The signature MUST be produced using the private key paired with the public retrieved by getPublicKey().
-   * The value is the JWS signing input and is not transformed by the library.
-   * For EC keys the signature MUST be DER encoded, for RSA keys it MUST be base64 encoded.
+   * The value is not transformed by the library: by default it is a string, such as the JWS signing input,
+   * whose UTF-8 bytes are signed. With `{ encoding: "base64" }` it is base64 encoded binary data,
+   * such as the ISO 18013-7 DeviceAuthentication of an mdoc, whose decoded bytes are signed.
+   * For EC keys the signature MUST be DER encoded by default, or raw (`r || s`) with `{ format: "raw" }`,
+   * as used by COSE: signers whose keys natively produce raw signatures, such as an HSM, can return them as is.
+   * For RSA keys it MUST be base64 encoded and `format` is ignored.
    * @param value The value to be signed
+   * @param options.encoding The encoding of the value, `utf8` (default) or `base64`
+   * @param options.format The representation of an EC signature, `der` (default) or `raw`
    * @returns The signature
    * @throws If no keys are found
    */
-  sign: (value: string) => Promise<string>;
+  sign: (
+    value: string,
+    options?: { encoding?: "base64" | "utf8"; format?: "der" | "raw" }
+  ) => Promise<string>;
 }
 ```
 
@@ -118,7 +127,7 @@ const signer: Signer = {
 
 **Be sure the key for `my-tag` already exists.**
 
-X.509 chain validation uses `verifyCertificateChain` from `@pagopa/io-react-native-crypto`, and mdoc CBOR/COSE handling uses `@pagopa/io-react-native-iso18013`, both peer dependencies of this library. Only the `mdocDeviceResponseGenerator` callback of `prepareRemotePresentations` (builds and signs the ISO 18013-7 DeviceResponse) is provided by the consumer, see [`localCrypto.ts`](../../apps/example-app/src/utils/localCrypto.ts).
+X.509 chain validation uses `verifyCertificateChain` from `@pagopa/io-react-native-crypto`, and mdoc CBOR/COSE handling uses `@io-app-it-wallet/io-react-native-iso18013-hsm` (local fork of `@pagopa/io-react-native-iso18013` 1.0.0-pre, see [its README](../io-react-native-iso18013-hsm/README.md)), both peer dependencies of this library. Only the `mdocDeviceResponseGenerator` callback of `prepareRemotePresentations` (builds and signs the ISO 18013-7 DeviceResponse) is provided by the consumer: it gets the data to sign with `ISO18013_7.prepareOID4VPDeviceResponse`, signs it with `signer.sign(data, { encoding: "base64", format: "raw" })` and builds the DeviceResponse with `ISO18013_7.generateOID4VPDeviceResponse`, see [`localCrypto.ts`](../../apps/example-app/src/utils/localCrypto.ts).
 
 </details>
 
