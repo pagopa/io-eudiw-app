@@ -139,6 +139,15 @@ const remoteKey: RemoteKey = {
   kec: 'kec',
   publicKey: { crv: 'P-256', kty: 'EC', x, y }
 };
+const enrollP256Key = enrolledKey({
+  exponent: Buffer.from(y, 'base64url').toString('base64'),
+  keyType: 'EC',
+  modulus: Buffer.from(x, 'base64url').toString('base64')
+});
+const pinErrors = [
+  ['PIN_INCORRECT', 403],
+  ['KEY_LOCKED', 423]
+] as const;
 
 beforeEach(() => {
   mockPost.mockReset();
@@ -147,6 +156,97 @@ beforeEach(() => {
 });
 
 describe('Remote WSCD sessions', () => {
+  it('runs concurrent signatures one at a time in FIFO order', async () => {
+    const signatures = [1, 2, 3].map(byte =>
+      Buffer.alloc(64, byte).toString('base64')
+    );
+    mockWalletProvider(
+      jest
+        .fn()
+        .mockResolvedValueOnce({ signature: signatures[0] })
+        .mockResolvedValueOnce({ signature: signatures[1] })
+        .mockResolvedValueOnce({ signature: signatures[2] })
+    );
+    const signer = createRemoteSignerFor(remoteKey, async () => 'pin', xUserId);
+
+    const requests = ['first', 'second', 'third'].map(value =>
+      signer.sign(value, { format: 'raw' })
+    );
+
+    await expect(Promise.all(requests)).resolves.toEqual(signatures);
+    expect(mockPost.mock.calls.map(([path]) => path)).toEqual(
+      signatures.flatMap(() => [
+        '/auth/token-exchanges',
+        '/remote-wscd/sessions',
+        '/remote-wscd/signatures'
+      ])
+    );
+  });
+
+  it('appends a request received during signing behind the already queued requests', async () => {
+    const raw = Buffer.alloc(64, 1).toString('base64');
+    const signing = new Promise<void>(resolve => {
+      mockWalletProvider(
+        jest
+          .fn()
+          .mockImplementationOnce(async () => {
+            resolve();
+            return { signature: raw };
+          })
+          .mockImplementationOnce(enrollP256Key)
+          .mockResolvedValueOnce({ signature: raw })
+      );
+    });
+    const signer = createRemoteSignerFor(remoteKey, async () => 'pin', xUserId);
+    const first = signer.sign('first', { format: 'raw' });
+    const enrollment = enrollRemoteKey('pin', xUserId);
+
+    await signing;
+    const late = signer.sign('late', { format: 'raw' });
+
+    await expect(Promise.all([first, enrollment, late])).resolves.toEqual([
+      raw,
+      remoteKey,
+      raw
+    ]);
+  });
+
+  it.each(pinErrors)(
+    'keeps enrollment and PIN changes queued after %s',
+    async (code, statusCode) => {
+      const error = new Errors.WalletProviderResponseError({
+        code,
+        message: code,
+        reason: {},
+        statusCode
+      });
+      mockWalletProvider(
+        jest
+          .fn()
+          .mockRejectedValueOnce(error)
+          .mockImplementationOnce(enrollP256Key)
+          .mockResolvedValueOnce({ encryptedKey: 'new-key' })
+      );
+      const signer = createRemoteSignerFor(
+        remoteKey,
+        async () => 'pin',
+        xUserId
+      );
+
+      await Promise.all([
+        expect(signer.sign('first')).rejects.toBe(error),
+        expect(enrollRemoteKey('pin', xUserId)).resolves.toEqual(remoteKey),
+        expect(signer.sign('queued')).rejects.toBe(error),
+        expect(
+          changeRemoteKeyPin(remoteKey, 'pin', 'new-pin', xUserId)
+        ).resolves.toEqual({
+          ...remoteKey,
+          encryptedKey: 'new-key'
+        })
+      ]);
+    }
+  );
+
   it('opens the next session only after the previous operation finishes, even on a network error', async () => {
     const error = new TypeError('Network request failed');
     const operation = jest
@@ -173,10 +273,7 @@ describe('Remote WSCD sessions', () => {
     });
   });
 
-  it.each([
-    ['PIN_INCORRECT', 403],
-    ['KEY_LOCKED', 423]
-  ] as const)(
+  it.each(pinErrors)(
     'rejects queued signatures with the same %s without contacting the provider',
     async (code, statusCode) => {
       const error = new Errors.WalletProviderResponseError({
