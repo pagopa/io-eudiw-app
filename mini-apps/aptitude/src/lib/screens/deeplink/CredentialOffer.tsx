@@ -16,8 +16,10 @@ import {
   setCredentialIssuancePreAuthRequest
 } from '../../store/credentialIssuance';
 import { selectCredentials } from '../../store/credentials';
+import { selectInstanceKeyTag } from '../../store/instance';
 import { lifecycleIsOperationalSelector } from '../../store/lifecycle';
 import { ResolvedCredentialOffer } from '../../types';
+import { isPreAuthorizedCredentialOffer } from '../../utils/credentialOffer';
 import { getCredentialTypeByConfigId } from '../../utils/credentials';
 
 export type CredentialOfferParams = {
@@ -33,21 +35,15 @@ type Props = StackScreenProps<
  * Landing screen for credential offer (OID4VCI) deep links and QR codes
  * (`openid-credential-offer://`, `haip-vci://`).
  *
- * It resolves and validates the offer, extracts the issuer URL and the
- * credential configuration id, then starts the regular issuance flow:
- * - if the PID has to be obtained first, the credential (with its issuer URL)
- *   is stored as pending and the PID issuance flow is started; issuance resumes
- *   automatically once the PID is available;
- * - otherwise the pre-authorization request is dispatched and the user is taken
- *   to the trust screen.
- *
- * On resolution failure the user is taken to the credential issuance failure
- * screen.
+ * If the wallet needs an instance or a PID, activation resumes the pending
+ * offer after instance creation for pre-authorized offers, or after PID
+ * issuance for authorization-code offers. Otherwise, issuance starts here.
  */
 const CredentialOffer = ({ navigation, route }: Props) => {
   const { t } = useTranslation(['common', 'aptitude']);
   const dispatch = useAppDispatch();
   const shouldIssuePidFirst = useAppSelector(lifecycleIsOperationalSelector);
+  const instanceKeyTag = useAppSelector(selectInstanceKeyTag);
   const credentials = useAppSelector(selectCredentials);
 
   // Disable the back gesture navigation and the hardware back button while resolving
@@ -78,10 +74,11 @@ const CredentialOffer = ({ navigation, route }: Props) => {
         return;
       }
 
-      if (shouldIssuePidFirst) {
-        // The wallet is not active yet: prompt the user to activate it,
-        // carrying the whole offer so its issuance resumes against the right
-        // issuer once the PID has been obtained.
+      if (
+        !instanceKeyTag ||
+        (shouldIssuePidFirst && !isPreAuthorizedCredentialOffer(offer))
+      ) {
+        // Keep the offer so issuance can resume after the required activation step.
         navigation.replace(WALLET_ROUTES.PRESENTATION.WALLET_NOT_ACTIVE, {
           pendingCredential: {
             credential: credentialConfigId,
@@ -92,8 +89,7 @@ const CredentialOffer = ({ navigation, route }: Props) => {
         return;
       }
 
-      // Start the pre-authorization; the trust screen handles its own loading
-      // until the required claims are available.
+      // The trust screen handles loading for either grant.
       dispatch(
         setCredentialIssuancePreAuthRequest({
           offer
@@ -104,7 +100,14 @@ const CredentialOffer = ({ navigation, route }: Props) => {
       dispatch(setCredentialIssuancePreAuthError({ error }));
       navigation.replace(WALLET_ROUTES.CREDENTIAL_ISSUANCE.FAILURE);
     }
-  }, [route.params, shouldIssuePidFirst, credentials, dispatch, navigation]);
+  }, [
+    route.params,
+    shouldIssuePidFirst,
+    instanceKeyTag,
+    credentials,
+    dispatch,
+    navigation
+  ]);
 
   return (
     <LoadingScreenContent

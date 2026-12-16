@@ -29,9 +29,11 @@ import {
   resetCredentialIssuance,
   selectCredentialIssuancePostAuthStatus,
   selectCredentialIssuancePreAuthStatus,
+  selectRequestedCredentialOffer,
   selectRequestedCredentialType,
   setCredentialIssuancePostAuthRequest
 } from '../../store/credentialIssuance';
+import { isPreAuthorizedCredentialOffer } from '../../utils/credentialOffer';
 import { getCredentialNameByType } from '../../utils/credentials';
 import { getCredentialNameFromType } from '../../utils/itwCredentialUtils';
 import { ISSUER_MOCK_NAME } from '../../utils/itwMocksUtils';
@@ -51,6 +53,7 @@ const CredentialTrust = () => {
     loading,
     success
   } = useAppSelector(selectCredentialIssuancePostAuthStatus);
+  const offer = useAppSelector(selectRequestedCredentialOffer);
   const requestedCredential = useAppSelector(selectRequestedCredentialType);
   const navigation = useNavigation();
   const { navigateToWallet } = useNavigateToWalletWithReset();
@@ -129,6 +132,11 @@ const CredentialTrust = () => {
    * trust content below.
    */
   if (!presentationDetails) {
+    if (isPreAuthorizedCredentialOffer(offer)) {
+      return (
+        <LoadingScreenContent contentTitle={t('common:generics.waiting')} />
+      );
+    }
     return (
       <LoadingScreenContent
         contentTitle={t('aptitude:presentation.loading.title')}

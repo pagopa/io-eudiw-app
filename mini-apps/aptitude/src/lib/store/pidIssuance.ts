@@ -83,6 +83,9 @@ const pidIssuanceStatusSlice = createSlice({
   initialState,
   name: 'aptitude/pidIssuanceStatus',
   reducers: {
+    clearPendingCredential: state => {
+      state.pendingCredential = undefined;
+    },
     resetInstanceCreation: state => {
       state.instanceCreation = setInitial();
     },
@@ -124,6 +127,7 @@ const pidIssuanceStatusSlice = createSlice({
  * Exports the actions for the pidIssuance slice.
  */
 export const {
+  clearPendingCredential,
   resetInstanceCreation,
   resetPidIssuance,
   setPendingCredential,

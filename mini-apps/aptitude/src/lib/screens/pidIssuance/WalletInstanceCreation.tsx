@@ -30,8 +30,16 @@ import { useItwDismissalDialog } from '../../hooks/useItwDismissalDialog';
 import { useNavigateToWalletWithReset } from '../../hooks/useNavigateToWalletWithReset';
 import { createInstanceThunk } from '../../middleware/instance';
 import { useAppDispatch, useAppSelector } from '../../store';
-import { resetInstanceCreation } from '../../store/pidIssuance';
-import { selectInstanceStatus } from '../../store/selectors/pidIssuance';
+import { setCredentialIssuancePreAuthRequest } from '../../store/credentialIssuance';
+import {
+  clearPendingCredential,
+  resetInstanceCreation
+} from '../../store/pidIssuance';
+import {
+  selectInstanceStatus,
+  selectPendingCredential
+} from '../../store/selectors/pidIssuance';
+import { isPreAuthorizedCredentialOffer } from '../../utils/credentialOffer';
 
 const features = [
   { Image: Feature1Image, key: '1' },
@@ -43,12 +51,37 @@ const features = [
 
 type CreateInstancePromise = ReturnType<ReturnType<typeof createInstanceThunk>>;
 
+const useNavigateAfterInstanceCreation = () => {
+  const navigation = useNavigation();
+  const dispatch = useAppDispatch();
+  const { success } = useAppSelector(selectInstanceStatus);
+  const pendingCredential = useAppSelector(selectPendingCredential);
+  useEffect(() => {
+    if (success.status) {
+      dispatch(resetInstanceCreation());
+      const offer = pendingCredential?.offer;
+      if (offer && isPreAuthorizedCredentialOffer(offer)) {
+        dispatch(clearPendingCredential());
+        dispatch(setCredentialIssuancePreAuthRequest({ offer }));
+        navigation.navigate('MAIN_WALLET_NAV', {
+          screen: 'CREDENTIAL_ISSUANCE_TRUST'
+        });
+      } else {
+        navigation.navigate('MAIN_WALLET_NAV', {
+          screen: 'PID_ISSUANCE_ID_METHOD'
+        });
+      }
+    }
+  }, [success, pendingCredential, navigation, dispatch]);
+};
+
 /**
  * This is the component that shows the information about the activation of the wallet and creates the wallet instance.
  */
 export const WalletInstanceCreation = () => {
   const navigation = useNavigation();
-  const { error, loading, success } = useAppSelector(selectInstanceStatus);
+  const { error, loading } = useAppSelector(selectInstanceStatus);
+  useNavigateAfterInstanceCreation();
   const dispatch = useAppDispatch();
   const { navigateToWallet } = useNavigateToWalletWithReset();
 
@@ -67,6 +100,7 @@ export const WalletInstanceCreation = () => {
     },
     handleDismiss: () => {
       thunkRef.current?.abort();
+      dispatch(clearPendingCredential());
       navigateToWallet();
     }
   });
@@ -78,15 +112,6 @@ export const WalletInstanceCreation = () => {
     goBack: () => dismissalDialog.show(),
     title: ''
   });
-
-  useEffect(() => {
-    if (success.status === true) {
-      navigation.navigate('MAIN_WALLET_NAV', {
-        screen: 'PID_ISSUANCE_ID_METHOD'
-      });
-      dispatch(resetInstanceCreation());
-    }
-  }, [success, navigation, dispatch]);
 
   useEffect(() => {
     if (error.status === true) {

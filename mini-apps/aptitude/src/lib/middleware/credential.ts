@@ -12,6 +12,7 @@ import {
 import { IOToast } from '@pagopa/io-app-design-system';
 import {
   createCryptoContextFor,
+  CREDENTIAL_OFFER_GRANTS,
   IoWallet,
   RemotePresentation
 } from '@pagopa/io-react-native-wallet';
@@ -45,7 +46,7 @@ import {
 } from '../store/credentials';
 import { selectSessionId } from '../store/instance';
 import { ResolvedCredentialOffer } from '../types';
-import { WALLET_SPEC_VERSION } from '../utils/constants';
+import { PRE_AUTHORIZED_CODE_GRANT } from '../utils/credentialOffer';
 import { wellKnownCredential } from '../utils/credentials';
 import { DPOP_KEYTAG, WIA_KEYTAG } from '../utils/crypto';
 import { serializeErrorOrUnknown } from '../utils/errors';
@@ -117,7 +118,7 @@ export const resolveCredentialOfferThunk: ResolveCredentialOfferThunk =
     'aptitude/credentialIssuance/resolveOffer',
     async ({ url }, { getState, rejectWithValue }) => {
       try {
-        const wallet = new IoWallet({ version: WALLET_SPEC_VERSION });
+        const wallet = new IoWallet({ version: 'APTITUDE' });
         const sessionId = selectSessionId(getState());
         const appFetch = createWalletFetch(sessionId);
 
@@ -147,7 +148,8 @@ export const resolveCredentialOfferThunk: ResolveCredentialOfferThunk =
  * The related state is divided in two parts, pre and post authorization.
  * Pre authorization is the phase before the user is asked to authorize the presentation of the required credentials and claims to the issuer.
  * Post authorization is the phase after the user has authorized the presentation of the required credentials and claims to the issuer.
- * Currently the flow is not complete and thus the authorization is mocked and asks for the whole PID.
+ * Pre-authorized offers skip user authorization and PID presentation.
+ * Both grants share credential retrieval and verification.
  */
 
 const obtainCredentialListener: AppListenerWithAction<
@@ -197,26 +199,35 @@ const obtainCredentialListener: AppListenerWithAction<
     const sessionId = selectSessionId(listenerApi.getState());
     const appFetch = createWalletFetch(sessionId);
 
-    const wallet = new IoWallet({ version: WALLET_SPEC_VERSION });
+    const wallet = new IoWallet({ version: 'APTITUDE' });
     const keyAttestation = await listenerApi
       .dispatch(getKeyAttestationThunk({ keyTags: [credentialKeyTag] }))
       .unwrap();
     const credentialCryptoContext = createCryptoContextFor(credentialKeyTag);
 
-    const pid = selectCredential(wellKnownCredential.PID)(state);
-
-    // When started from a credential offer, the authorization_code grant may
-    // carry a specific authorization server (required when the Issuer relies on
-    // more than one), as well as the `scope` and `issuer_state` that must be
-    // forwarded to the PAR.
-    const authorizationCodeGrant = offer
-      ? wallet.CredentialsOffer.extractGrantDetails(offer).authorization_code
+    const grants = offer
+      ? wallet.CredentialsOffer.extractGrantDetails(offer)
       : undefined;
-
-    // Forwarded to the Issuer metadata discovery (fetchMetadata).
-    const authorizationServer = authorizationCodeGrant?.authorizationServer;
-    const offerScope = authorizationCodeGrant?.scope;
-    const issuerState = authorizationCodeGrant?.issuerState;
+    const authorizationCodeGrant = grants?.authorization_code;
+    const preAuthorizedCodeGrant =
+      grants && PRE_AUTHORIZED_CODE_GRANT in grants
+        ? grants[PRE_AUTHORIZED_CODE_GRANT]
+        : undefined;
+    if (offer && !authorizationCodeGrant && !preAuthorizedCodeGrant) {
+      throw new Error(
+        'The credential offer does not contain a supported grant'
+      );
+    }
+    // Even an empty tx_code object requires input. That UI is not implemented yet.
+    if (preAuthorizedCodeGrant?.txCode !== undefined) {
+      throw new Error(
+        'Credential offers requiring a transaction code are not supported yet'
+      );
+    }
+    // Select the server of the grant actually being used, preferring pre-auth.
+    const authorizationServer = preAuthorizedCodeGrant
+      ? preAuthorizedCodeGrant.authorizationServer
+      : authorizationCodeGrant?.authorizationServer;
 
     // Evaluate issuer trust
     const { issuerConf } = await wallet.CredentialIssuance.evaluateIssuerTrust(
@@ -235,28 +246,22 @@ const obtainCredentialListener: AppListenerWithAction<
         credentialIssuerMetadata: issuerConf.authorization_servers
           ? { authorization_servers: issuerConf.authorization_servers }
           : {},
+        grantType: preAuthorizedCodeGrant
+          ? PRE_AUTHORIZED_CODE_GRANT
+          : CREDENTIAL_OFFER_GRANTS.AUTHORIZATION_CODE,
         offer
       });
     }
 
-    const { clientId, codeVerifier, issuerRequestUri } =
-      await wallet.CredentialIssuance.startUserAuthorization(
-        issuerConf,
-        [credentialId],
-        { proofType: 'none' },
-        {
-          appFetch,
-          issuerState,
-          redirectUri,
-          scope: offerScope,
-          walletInstanceAttestation,
-          wiaCryptoContext
-        }
-      );
-
+    listenerApi.throwIfCancelled();
     // Extract the credential type from the config
     const credentialConfig =
       issuerConf.credential_configurations_supported[credentialId];
+    if (!credentialConfig) {
+      throw new Error(
+        'The issuer does not support the requested credential configuration'
+      );
+    }
     const credentialType =
       credentialConfig.format === CredentialFormat.MDOC
         ? credentialConfig.scope
@@ -268,89 +273,160 @@ const obtainCredentialListener: AppListenerWithAction<
       );
     }
 
-    if (!pid || !pid.keyTag) {
-      throw new Error('PID required for EAA issuance but missing.');
-    }
-
-    // Retrieve the encoded PID from the vault for the DCQL evaluation
-    // and the user authorization step.
-    const pidEncoded = await CredentialsVault.get(pid.credentialType);
-    if (!pidEncoded) {
-      throw new Error('PID encoded credential missing in vault.');
-    }
-
-    const requestObject =
-      await wallet.CredentialIssuance.getRequestedCredentialToBePresented(
-        issuerRequestUri,
-        clientId,
-        issuerConf,
-        appFetch
+    let clientId: string;
+    let accessTokenRequest: Parameters<
+      IoWallet['CredentialIssuance']['authorizeAccess']
+    >[1];
+    let authDetailsBound = false;
+    if (preAuthorizedCodeGrant) {
+      // Same client identity normally derived by startUserAuthorization, without PAR.
+      const { kid } = await wiaCryptoContext.getPublicKey();
+      listenerApi.throwIfCancelled();
+      if (!kid) {
+        throw new Error('Wallet Instance Attestation public key ID not found');
+      }
+      clientId = kid;
+      accessTokenRequest = {
+        grant_type: PRE_AUTHORIZED_CODE_GRANT,
+        'pre-authorized_code': preAuthorizedCodeGrant.preAuthorizedCode
+      };
+      listenerApi.dispatch(
+        setCredentialIssuancePreAuthSuccess({
+          credentialType,
+          result: undefined
+        })
       );
+      // No PID claims to approve: keep the loading screen until credential preview.
+      listenerApi.dispatch(setCredentialIssuancePostAuthRequest());
+    } else {
+      const authorization =
+        await wallet.CredentialIssuance.startUserAuthorization(
+          issuerConf,
+          [credentialId],
+          { proofType: 'none' },
+          {
+            appFetch,
+            issuerState: authorizationCodeGrant?.issuerState,
+            redirectUri,
+            scope: authorizationCodeGrant?.scope,
+            walletInstanceAttestation,
+            wiaCryptoContext
+          }
+        );
 
-    // Using only the PID credential
-    const credentialsSdJwt: [string, string][] =
-      pid.format === 'dc+sd-jwt' && pidEncoded
-        ? [[pid.keyTag, pidEncoded]]
-        : [];
+      const { codeVerifier, issuerRequestUri } = authorization;
+      authDetailsBound = authorization.credentialDefinition.length > 0;
+      clientId = authorization.clientId;
+      const pid = selectCredential(wellKnownCredential.PID)(state);
 
-    const evaluatedDcqlQuery =
-      await wallet.RemotePresentation.evaluateDcqlQuery(
-        requestObject.dcql_query as DcqlQuery,
-        credentialsSdJwt
-      );
+      if (!pid || !pid.keyTag) {
+        throw new Error('PID required for EAA issuance but missing.');
+      }
 
-    // Check whether any of the requested credential is invalid
-    const invalidCredentials = getInvalidCredentials(evaluatedDcqlQuery, [pid]);
+      // Retrieve the encoded PID from the vault for the DCQL evaluation
+      // and the user authorization step.
+      const pidEncoded = await CredentialsVault.get(pid.credentialType);
+      if (!pidEncoded) {
+        throw new Error('PID encoded credential missing in vault.');
+      }
 
-    if (invalidCredentials.length > 0) {
-      throw new Error(
-        `No credential found for the required VC type: ${invalidCredentials}`
-      );
-    }
+      const requestObject =
+        await wallet.CredentialIssuance.getRequestedCredentialToBePresented(
+          issuerRequestUri,
+          clientId,
+          issuerConf,
+          appFetch
+        );
 
-    // Add localization to the requested claims
-    const presentationDetails = enrichPresentationDetails(evaluatedDcqlQuery, [
-      pid
-    ]);
+      // Using only the PID credential
+      const credentialsSdJwt: [string, string][] =
+        pid.format === 'dc+sd-jwt' && pidEncoded
+          ? [[pid.keyTag, pidEncoded]]
+          : [];
 
-    listenerApi.dispatch(
-      setCredentialIssuancePreAuthSuccess({
-        credentialType,
-        result: presentationDetails
-      })
-    );
-    await listenerApi.take(isAnyOf(setCredentialIssuancePostAuthRequest));
+      const evaluatedDcqlQuery =
+        await wallet.RemotePresentation.evaluateDcqlQuery(
+          requestObject.dcql_query as DcqlQuery,
+          credentialsSdJwt
+        );
 
-    // Complete the user authorization via form_post.jwt mode
-    const { code } =
-      await wallet.CredentialIssuance.completeUserAuthorizationWithFormPostJwtMode(
-        requestObject,
-        issuerConf,
+      // Check whether any of the requested credential is invalid
+      const invalidCredentials = getInvalidCredentials(evaluatedDcqlQuery, [
+        pid
+      ]);
+
+      if (invalidCredentials.length > 0) {
+        throw new Error(
+          `No credential found for the required VC type: ${invalidCredentials}`
+        );
+      }
+
+      // Add localization to the requested claims
+      const presentationDetails = enrichPresentationDetails(
         evaluatedDcqlQuery,
-        { appFetch, wiaCryptoContext }
+        [pid]
       );
+
+      listenerApi.throwIfCancelled();
+      listenerApi.dispatch(
+        setCredentialIssuancePreAuthSuccess({
+          credentialType,
+          result: presentationDetails
+        })
+      );
+      await listenerApi.take(isAnyOf(setCredentialIssuancePostAuthRequest));
+
+      // Complete the user authorization via form_post.jwt mode
+      const { code } =
+        await wallet.CredentialIssuance.completeUserAuthorizationWithFormPostJwtMode(
+          requestObject,
+          issuerConf,
+          evaluatedDcqlQuery,
+          { appFetch, wiaCryptoContext }
+        );
+
+      accessTokenRequest = {
+        code,
+        code_verifier: codeVerifier,
+        grant_type: CREDENTIAL_OFFER_GRANTS.AUTHORIZATION_CODE,
+        redirect_uri: redirectUri
+      };
+    }
+    listenerApi.throwIfCancelled();
 
     // Generate the DPoP context which will be used for the whole issuance flow
     await regenerateCryptoKey(DPOP_KEYTAG);
+    listenerApi.throwIfCancelled();
     const dPopCryptoContext = createCryptoContextFor(DPOP_KEYTAG);
 
     const { accessToken } = await wallet.CredentialIssuance.authorizeAccess(
       issuerConf,
-      code,
-      redirectUri,
-      codeVerifier,
+      accessTokenRequest,
       {
         appFetch,
+        authDetailsBound,
         dPopCryptoContext,
         walletInstanceAttestation,
         wiaCryptoContext
       }
     );
 
-    // Obtain the credential
-    // # TODO: WLEO-727 - rework to support multiple credentials issuance
-    const { credential_configuration_id, credential_identifiers } =
-      accessToken.authorization_details[0];
+    listenerApi.throwIfCancelled();
+    // Select the requested configuration, regardless of token response order.
+    const authorizedCredential = accessToken.authorization_details?.find(
+      details => details.credential_configuration_id === credentialId
+    );
+    const credentialIdentifier =
+      authorizedCredential?.credential_identifiers[0];
+    if (
+      (authDetailsBound || accessToken.authorization_details !== undefined) &&
+      !credentialIdentifier
+    ) {
+      throw new Error(
+        'The access token does not authorize the requested credential'
+      );
+    }
+    const credential_configuration_id = credentialId;
 
     // Obtain the credential
     const { credential, format } =
@@ -360,7 +436,7 @@ const obtainCredentialListener: AppListenerWithAction<
         clientId,
         {
           credential_configuration_id,
-          credential_identifier: credential_identifiers[0]
+          credential_identifier: credentialIdentifier
         },
         {
           appFetch,
@@ -370,6 +446,7 @@ const obtainCredentialListener: AppListenerWithAction<
         }
       );
 
+    listenerApi.throwIfCancelled();
     // Parse and verify the credential. The ignoreMissingAttributes flag must be set to false or omitted in production.
     const { expiration, issuedAt, parsedCredential } =
       await wallet.CredentialIssuance.verifyAndParseCredential(
@@ -379,6 +456,7 @@ const obtainCredentialListener: AppListenerWithAction<
         { credentialCryptoContext, ignoreMissingAttributes: true }
       );
 
+    listenerApi.throwIfCancelled();
     listenerApi.dispatch(
       setCredentialIssuancePostAuthSuccess({
         credential: {
@@ -390,13 +468,13 @@ const obtainCredentialListener: AppListenerWithAction<
           issuerConf,
           keyTag: credentialKeyTag,
           parsedCredential,
-          spec_version: WALLET_SPEC_VERSION
+          spec_version: 'APTITUDE'
         }
       })
     );
   } catch (error) {
     // Ignore if the task was aborted
-    if (error instanceof TaskAbortError) {
+    if (error instanceof TaskAbortError || listenerApi.signal.aborted) {
       return;
     }
     // We put the error in both the pre and post auth status as we are unsure where the error occurred.
