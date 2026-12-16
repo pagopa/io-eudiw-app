@@ -6,6 +6,7 @@ import {
   getWalletProviderClient,
   type Signer
 } from '@pagopa/io-react-native-wallet';
+import { once } from 'lodash';
 import QuickCrypto from 'react-native-quick-crypto';
 
 import { formatRawSignature, P256_SIZE, stripLeadingZeros } from './ecdsa';
@@ -38,11 +39,13 @@ export const enrollRemoteKey = async (
   pin: string,
   xUserId: string
 ): Promise<RemoteKey> => {
-  const { encryptedKey, kec, publicKey } = await withSession(
-    xUserId,
-    accessToken => enrollRequest(accessToken, pin),
-    ({ api, header, session }) =>
-      api.post('/remote-wscd/keys', { body: session, header })
+  const { encryptedKey, kec, publicKey } = await enqueueSession('enroll', () =>
+    withSession(
+      xUserId,
+      accessToken => enrollRequest(accessToken, pin),
+      ({ api, header, session }) =>
+        api.post('/remote-wscd/keys', { body: session, header })
+    )
   );
   // NSSAM generates EC keys on the curve configured on the HSM, P-521 by default, while only P-256 keys can be attested
   if (publicKey.keyType !== 'EC') {
@@ -77,14 +80,16 @@ export const changeRemoteKeyPin = async (
   newPin: string,
   xUserId: string
 ): Promise<RemoteKey> => {
-  const { encryptedKey } = await withSession(
-    xUserId,
-    accessToken => changePinRequest(accessToken, pin, newPin),
-    ({ api, header, session }) =>
-      api.post('/remote-wscd/pin-changes', {
-        body: { ...session, encryptedKey: remoteKey.encryptedKey },
-        header
-      })
+  const { encryptedKey } = await enqueueSession('changePin', () =>
+    withSession(
+      xUserId,
+      accessToken => changePinRequest(accessToken, pin, newPin),
+      ({ api, header, session }) =>
+        api.post('/remote-wscd/pin-changes', {
+          body: { ...session, encryptedKey: remoteKey.encryptedKey },
+          header
+        })
+    )
   );
 
   return { ...remoteKey, encryptedKey };
@@ -103,8 +108,7 @@ export const createRemoteSignerFor = (
   getPin: () => Promise<string>,
   xUserId: string
 ): Signer => {
-  let pinPromise: Promise<string> | undefined;
-  const pin = () => (pinPromise ??= getPin());
+  const pin = once(getPin);
 
   return {
     getPublicKey: async () => ({
@@ -120,16 +124,18 @@ export const createRemoteSignerFor = (
           .digest()
       ]).toString('base64');
 
-      const currentPin = await pin();
-      const { signature } = await withSession(
-        xUserId,
-        accessToken => hashSignRequest(accessToken, currentPin, digestInfo),
-        ({ api, header, session }) =>
-          api.post('/remote-wscd/signatures', {
-            body: { ...session, encryptedKey: remoteKey.encryptedKey },
-            header
-          })
-      );
+      const { signature } = await enqueueSession('sign', async () => {
+        const currentPin = await pin();
+        return withSession(
+          xUserId,
+          accessToken => hashSignRequest(accessToken, currentPin, digestInfo),
+          ({ api, header, session }) =>
+            api.post('/remote-wscd/signatures', {
+              body: { ...session, encryptedKey: remoteKey.encryptedKey },
+              header
+            })
+        );
+      });
 
       // The HSM returns raw signatures, which are converted only when DER is requested
       return formatRawSignature(
@@ -139,6 +145,55 @@ export const createRemoteSignerFor = (
     }
   };
 };
+
+/** A queued Remote WSCD operation that can be run or rejected without opening a session. */
+type PendingSession = {
+  kind: 'changePin' | 'enroll' | 'sign';
+  reject: (error: unknown) => void;
+  run: () => Promise<void>;
+};
+
+// All remote keys in the app session share one x-user-id and one PIN attempt counter.
+const sessions = new Set<PendingSession>();
+
+/**
+ * Runs one session at a time in FIFO order. A wrong PIN or locked key rejects
+ * queued signatures with the same error to avoid consuming more PIN attempts.
+ */
+const runSession = async () => {
+  // Set iteration preserves insertion order and includes sessions added while awaiting a request.
+  for (const current of sessions) {
+    try {
+      await current.run();
+    } catch (error) {
+      current.reject(error);
+      if (
+        Errors.isWalletProviderResponseError(error) &&
+        (error.code === 'PIN_INCORRECT' || error.code === 'KEY_LOCKED')
+      ) {
+        for (const pending of sessions) {
+          if (pending !== current && pending.kind === 'sign') {
+            sessions.delete(pending);
+            pending.reject(error);
+          }
+        }
+      }
+    }
+    sessions.delete(current);
+  }
+};
+
+/** Queues an operation and returns its result, starting the runner only if the queue was empty. */
+const enqueueSession = <T>(
+  kind: PendingSession['kind'],
+  task: () => Promise<T>
+): Promise<T> =>
+  new Promise((resolve, reject) => {
+    sessions.add({ kind, reject, run: () => task().then(resolve) });
+    if (sessions.size === 1) {
+      void runSession();
+    }
+  });
 
 /**
  * Runs an NSSAM operation in a new session opened through the Wallet Provider, encrypting its request with the session key.
